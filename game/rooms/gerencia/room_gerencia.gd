@@ -1,7 +1,7 @@
 @tool
 extends PopochiuRoom
 ## FINAL — La Gerencia y la Gran Máquina. No se tocan objetos: es pura charla.
-## Nuna ya está adentro (no hay puerta de entrada), lee su expediente, ve la máquina por la puerta
+## Nuna entra por la misma puerta de la 101, lee su expediente, ve la máquina por la puerta
 ## entreabierta, descubre que Din está hecho de frases recicladas y completa la ficha:
 ##   · «Todavía no lo sé» → la máquina no puede procesarlo, Nuna se sienta, el viejo baja la
 ##     palanca del mostrador y terminan los dos en el banco de afuera (final principal).
@@ -47,11 +47,10 @@ func _on_room_entered() -> void:
 	Globals.pausado = true  # en la Gerencia no se gasta bruma: acá ya no hay turno
 	G.gui.mostrar_habitacion(true)
 	G.gui.ui.establecer_guia("")
-	# Sin puerta de entrada: queda el vano negro del fondo y Nuna ya está adentro.
-	C.player.position = $Markers/Inicio.position
-	C.player.show()
+	C.player.hide()
+	C.player.position = $Markers/Afuera.position
 	$Props/Puerta.clickable = false
-	$Props/Puerta.hide()
+	$Props/Puerta.mostrar_cerrada()
 	_timbre = AudioStreamPlayer.new()
 	if ResourceLoader.exists(RUTA_TIMBRE):
 		_timbre.stream = load(RUTA_TIMBRE)
@@ -86,10 +85,14 @@ func _on_room_transition_finished() -> void:
 		get_tree().change_scene_to_file(MENU)
 
 
-## Nuna ya está adentro de la oficina (el ascensor la deja acá).
+## Igual que la 101: la puerta se abre, Nuna cruza desde afuera del cuadro y la puerta se cierra.
 func _entrar() -> void:
+	await $Props/Puerta.abrir()
+	C.player.show()
+	await _cruzar(C.player, $Markers/EnLaPuerta.position)
+	await C.player.walk($Markers/Inicio.position)
 	C.player.volver_a_reposo_frontal()
-	await E.wait(0.6)
+	await $Props/Puerta.cerrar()
 	await _decir("¿Hola? ¿Señor Gerente? ¿Señora Gerenta? ¿Alguien que gerencie?")
 	await E.wait(1.0)
 	await _decir("…No hay nadie.")
@@ -136,20 +139,14 @@ func _la_maquina() -> void:
 	await E.wait(1.5)
 	await _decir("…")
 	await _decir("Es la máquina que me escupió. Y los caños… son los tubos de abajo.")
-	await _decir("Entran frascos de bruma. Cada uno con su etiqueta.")
-	await G.gui.ui.mostrar_certificacion("FRASCO: «Miedo a no servir más». Ofelia.", "(FRASCO: «Miedo a no alcanzar». Bruno.)")
-	await _decir("Y uno con moñito: «Miedo a no ser vista». Vale.")
-	await _decir("No es bruma. Es miedo. Envasado al vacío.")
+	await _decir("Entran frascos de bruma. Ese de ahí… ¡es el susto de Ofelia! Tiene canción de cuna.")
 	await _decir("Y salen velas. Velas cortitas. Como la que dejé en el mostrador.")
-	await _decir("Entra miedo, sale tiempo. Y el tiempo no vuelve a nadie: se lo queda la máquina.")
-	await _decir("Hay fantasmas empujando las palancas. ¡Hola! ¿Quién los obliga?")
+	await _decir("Hay fantasmas empujando las palancas. ¡Hola! ¿Ustedes también son aprendices?")
 	await E.wait(1.0)
-	await _decir("…Nadie. No hay capataz. No hay látigo. No hay nadie mirando.")
-	await _decir("Empujan solos. Más rápido que el de al lado. Por si acaso.")
-	await _decir("Ese de ahí casi no se ve. Empujó tanto que se gastó. Como Don Banco.")
-	await _decir("La máquina no necesita jefe. Le alcanza con que tengamos miedo de no alcanzar.")
+	await _decir("No me escuchan. Están muy ocupados empujando.")
+	await _decir("Ese de ahí casi no se ve. Como Don Banco antes de irse.")
 	await _decir("En la 202 anoté: «No aprendí para qué junto bruma».")
-	await _decir("…Ahora sí. Para que la máquina no pare. Y para que yo no pare.")
+	await _decir("…Ahora sí. Para esto.")
 
 
 func _din_somos_nosotros() -> void:
@@ -163,10 +160,8 @@ func _din_somos_nosotros() -> void:
 	await _decir("…Esa también es mía.")
 	await E.wait(0.8)
 	await _decir("Por eso Din nunca escucha: no tiene orejas. Solo repite.")
-	await _decir("Din no es un jefe. Es lo que nos decimos para no parar, con un corazoncito al final.")
-	await _decir("Nuestro miedo, reciclado. ♥")
-	await _decir("Y la máquina anda porque la empujamos. Yo también: nueve sustos.")
-	await _decir("Gratis. Y encima me sentí profesional.")
+	await _decir("Din está hecho de lo que dijimos nosotros. Y la máquina anda porque la empujamos.")
+	await _decir("…Yo también la empujé. Nueve sustos.")
 
 
 # ---------- La ficha ----------
@@ -340,146 +335,43 @@ func _el_banco() -> void:
 
 # ---------- Final alternativo: firmar ----------
 
-## Nuna firma, la ascienden a Recepción y eso jubila al viejo: el puesto es uno solo.
-## Después, «un siglo después», Nuna ya es el viejo: grande, gris, con su gorra y sus frases.
 func _final_firmar() -> void:
-	if Globals.tiene_extra("delineador"):
-		await _decir("Firmo con el delineador de Vale. Para esto lo traje. No se borra.")
 	await _decir("Firmo. Total, nadie lee las fichas. Y 110 es más que 100.")
 	await G.gui.ui.mostrar_certificacion("OBJETIVO PERSONAL: 110%. ASCENSO APROBADO.", "(Puesto: Recepción. Turno: eterno.)")
-	await _din("¡Ascenso aprobado! ♥ Presentate en Recepción.")
-	await _decir("¿En Recepción? Pero ahí ya trabaja el viejo.")
-	await _din("Ya no. ♥")
-	# La recepción: el viejo detrás del mostrador por última vez.
+	await _din("¡Felicitaciones! ♥ Tu nueva prioridad es esperar.")
 	await _cambiar_plano(_plano_fondo(RUTA_RECEPCION, X_RECEPCION))
-	var viejo := ViejoRecepcion.new()
-	_plano.add_child(viejo)
-	viejo.set_process(false)
-	var frente := _frente_del_mostrador()
-	_plano.add_child(frente)
 	var nuna := _sprite_nuna()
-	nuna.position = Vector2(-20, 125)
+	nuna.position = Vector2(156, 78)  # detrás del mostrador: asoma de la cintura para arriba
 	_plano.add_child(nuna)
-	await viejo.aparecer(Vector2(X_MOSTRADOR, 130))  # detrás del mostrador
-	await _cruzar(nuna, Vector2(96, 125))
-	await _viejo(viejo, "Bajó un papel de arriba. Con tu firma.")
-	await _decir("¡Me ascendieron! ¡Al 110%! ¿Vamos a trabajar juntos?")
-	await _viejo(viejo, "No, pibe. El puesto es uno solo.")
-	await _viejo(viejo, "Vos subiste. Yo me jubilo.")
-	await _decir("¿Jubilado? ¡Pero si la jubilación era una leyenda urbana!")
-	await _viejo(viejo, "Era. Hasta que alguien firma tu lugar.")
-	await viejo.suspirar()
-	await _viejo(viejo, "La gorra queda en el mostrador. No abriga, pero da cargo.")
-	await _viejo(viejo, "Me voy al banco de la calle. A no hacer nada. Como Don Banco.")
-	await _decir("¿Y cuándo te vuelvo a ver?")
-	await _viejo(viejo, "No preguntes cosas que no te van a pagar.")
-	await viejo.desaparecer()
-	viejo.queue_free()
+	var frente := Sprite2D.new()  # el frente del mostrador, por delante de Nuna
+	frente.centered = false
+	frente.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var recorte := AtlasTexture.new()
+	recorte.atlas = load(RUTA_RECEPCION)
+	recorte.region = Rect2(X_RECEPCION, 96, 320, 56)
+	frente.texture = recorte
+	frente.position = Vector2(0, 96)
+	_plano.add_child(frente)
 	await E.wait(1.0)
-	await _decir("…Se fue. Ni chau dijo.")
-	await _decir("Bueno. Me pongo la gorra. Es mi primer día.")
-	nuna.queue_free()
-	# Nuna de recepcionista: más grande, más gris, con la gorra y el saco del viejo.
-	var recepcionista := _nuna_recepcionista()
-	_plano.add_child(recepcionista)
-	_plano.move_child(recepcionista, frente.get_index())  # detrás del frente del mostrador
-	recepcionista.modulate.a = 0.0
-	await _fundir(recepcionista, 1.0)
-	await E.wait(0.8)
-	await _decir("Me queda grande.")
-	await _din("¡Te damos la bienvenida a tu nuevo puesto! ♥ Tu nueva prioridad es esperar.")
-	await _decir("¿Esperar qué?")
-	await _din("¡Gracias por tu respuesta! ♥")
-	# Corte: pasa el tiempo. El mismo mostrador, la misma gorra.
-	await _intertitulo("Un siglo después.")
-	recepcionista.play(&"suspira")
-	await E.wait(1.2)
-	recepcionista.play(&"neutral")
 	_timbre.play()
 	var nuevo := _sprite_nuna()
 	nuevo.modulate = Color(1.0, 0.95, 0.7)  # recién graduado: todavía brilla
 	nuevo.position = Vector2(-20, 125)
 	_plano.add_child(nuevo)
 	await _cruzar(nuevo, Vector2(110, 125))
-	await _decir("APRENDIZ: ¡Hola! ¡Me acabo de recibir! ¡Vengo por el trabajo!")
-	await _decir("APRENDIZ: ¿Me dan cadenas? ¿Una sábana?")
-	await _recepcionista(recepcionista, "La empresa no da insumos.")
+	await _decir("APRENDIZ: ¡Hola! ¡Vengo por el trabajo! ¿Me dan cadenas? ¿Una sábana?")
+	await _decir("La empresa no da insumos.")
 	await _decir("APRENDIZ: ¿Y cuándo voy a poder descansar?")
 	await E.wait(0.8)
-	await _recepcionista(recepcionista, "No preguntes cosas que no te van a pagar.")
+	await _decir("No preguntes cosas que no te van a pagar.")
 	await E.wait(1.2)
-	await _recepcionista(recepcionista, "…")
-	await _recepcionista(recepcionista, "¿Eso lo dije yo?")
-	await _decir("APRENDIZ: ¿Y usted cómo se llama?")
-	await E.wait(1.5)
-	await _recepcionista(recepcionista, "…No me acuerdo. No está en la ficha.")
+	await _decir("…¿Eso lo dije yo?")
 	await E.wait(1.5)
 
 
-## Nuna detrás del mostrador, a la escala del viejo: cuadros de 40 x 60, cara y gorra a la
-## vista, el saco tapado por el frente del mostrador.
-const RUTA_NUNA_RECEPCION_PNG := "res://arte/nuna/nuna_recepcion.png"
-const RUTA_NUNA_RECEPCION_JSON := "res://arte/nuna/nuna_recepcion.json"
-const X_MOSTRADOR := 200  # centro del lugar de atención (a la derecha de la pluma)
-const Y_FRENTE_MOSTRADOR := 90  # desde acá, el mostrador tapa a quien atiende
+# ---------- Cartel final (el mismo del teatro) ----------
 
-
-func _nuna_recepcionista() -> AnimatedSprite2D:
-	var sprite := AnimatedSprite2D.new()
-	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.sprite_frames = SpriteJson.cargar(RUTA_NUNA_RECEPCION_JSON, RUTA_NUNA_RECEPCION_PNG, {}, ["suspira"])
-	sprite.position = Vector2(X_MOSTRADOR - 20, 52)
-	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"neutral"):
-		sprite.play(&"neutral")
-	return sprite
-
-
-func _recepcionista(sprite: AnimatedSprite2D, texto: String) -> void:
-	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"habla"):
-		sprite.play(&"habla")
-	await _decir(texto)
-	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"neutral"):
-		sprite.play(&"neutral")
-
-
-## El frente del mostrador, por delante de quien atiende (recorte del mismo fondo).
-func _frente_del_mostrador() -> Sprite2D:
-	var frente := Sprite2D.new()
-	frente.centered = false
-	frente.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var recorte := AtlasTexture.new()
-	recorte.atlas = load(RUTA_RECEPCION)
-	recorte.region = Rect2(X_RECEPCION, Y_FRENTE_MOSTRADOR, 320, 152 - Y_FRENTE_MOSTRADOR)
-	frente.texture = recorte
-	frente.position = Vector2(0, Y_FRENTE_MOSTRADOR)
-	return frente
-
-
-## Un cartel a pantalla negra entre dos planos ("Un siglo después.").
-func _intertitulo(texto: String) -> void:
-	var capa := CanvasLayer.new()
-	capa.layer = 11
-	add_child(capa)
-	var fondo := ColorRect.new()
-	fondo.color = Color.BLACK
-	fondo.size = Vector2(320, 152)
-	fondo.modulate.a = 0.0
-	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capa.add_child(fondo)
-	await _fundir(fondo, 1.0)
-	var cartel := _cartel(capa, texto, 66, 16, COLOR_FRASE)
-	await _fundir(cartel, 1.0)
-	await E.wait(2.0)
-	await _fundir(cartel, 0.0)
-	await _fundir(fondo, 0.0)
-	capa.queue_free()
-
-
-# ---------- Cartel final (distinto del de la graduación) ----------
-
-## El teatro dice «¡TE RECIBISTE!». Acá no hay felicitaciones: hay un resultado.
-func _cartel_final(firmo: bool) -> void:
+func _cartel_final(con_letra_chica: bool) -> void:
 	var capa := CanvasLayer.new()
 	capa.layer = 70
 	add_child(capa)
@@ -490,25 +382,17 @@ func _cartel_final(firmo: bool) -> void:
 	capa.add_child(fondo)
 	await _fundir(fondo, 1.0)
 	await E.wait(0.8)
-	var lineas: Array
-	if firmo:
-		lineas = [
-			["ASCENSO APROBADO", 40, 32, COLOR_TITULO],
-			["Recepcionista. Turno eterno. Eficiencia: 110%.", 78, 16, COLOR_FRASE],
-			["Nombre original: NO REGISTRADO.", 100, 16, COLOR_LETRA_CHICA],
-		]
-		G.gui.voz("CEREMONIA: Ascenso aprobado")
-	else:
-		lineas = [
-			["OBJETIVO: NO MEDIBLE", 40, 32, COLOR_TITULO],
-			["Una noche sin turno. Un banco. Alguien al lado.", 78, 16, COLOR_FRASE],
-			["A las 8:00, la máquina arranca de nuevo.", 100, 16, COLOR_LETRA_CHICA],
-		]
-		G.gui.voz("CEREMONIA: Objetivo no medible")
-	for datos in lineas:
-		var cartel := _cartel(capa, datos[0], datos[1], datos[2], datos[3])
-		await _fundir(cartel, 1.0)
-		await E.wait(2.2)
+	var titulo := _cartel(capa, "¡FELICITACIONES!", 46, 32, COLOR_TITULO)
+	await _fundir(titulo, 1.0)
+	G.gui.voz("CEREMONIA: Felicitaciones")
+	await E.wait(1.2)
+	var frase := _cartel(capa, "Tu descanso eterno comienza ahora." + ("*" if con_letra_chica else ""), 82, 16, COLOR_FRASE)
+	await _fundir(frase, 1.0)
+	await E.wait(2.4)
+	if con_letra_chica:
+		var chica := _cartel(capa, "*Sujeto a cumplimiento de cuota.", 104, 16, COLOR_LETRA_CHICA)
+		await _fundir(chica, 1.0)
+		await E.wait(2.4)
 	await E.wait(1.5)
 	var fin := _cartel(capa, "CASI HUMANO", 140, 16, COLOR_LETRA_CHICA)
 	await _fundir(fin, 1.0)

@@ -1,54 +1,48 @@
-[gd_scene format=3 uid="uid://b5jajhyw0cu2"]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" uid="uid://dj8a8kecua07j" path="res://game/rooms/gerencia/room_gerencia.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://cy5255oaj0xsc" path="res://arte/backgrounds/gerencia.png" id="2"]
+[ext_resource type="Script" path="res://game/rooms/gerencia/room_gerencia.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/backgrounds/gerencia.png" id="2"]
 [ext_resource type="PackedScene" path="res://game/rooms/habitacion_101/props/puerta/prop_puerta.tscn" id="3"]
 
-[node name="RoomGerencia" type="Node2D" unique_id=1603302788]
+[node name="RoomGerencia" type="Node2D"]
 script = ExtResource("1")
 script_name = "Gerencia"
 width = 320
 height = 180
 
-[node name="Background" type="Sprite2D" parent="." unique_id=377586174]
-texture = ExtResource("2")
+[node name="Background" type="Sprite2D" parent="."]
 centered = false
+texture = ExtResource("2")
 
-[node name="WalkableAreas" type="Node2D" parent="." unique_id=1306692301]
+[node name="WalkableAreas" type="Node2D" parent="."]
 
-[node name="Props" type="Node2D" parent="." unique_id=27853550]
+[node name="Props" type="Node2D" parent="."]
 
-[node name="Puerta" parent="Props" unique_id=2007410508 instance=ExtResource("3")]
+[node name="Puerta" parent="Props" instance=ExtResource("3")]
 position = Vector2(16, 152)
-textura = null
-frase_perturbar = ""
-es_prueba = false
-puede_agarrar = false
-color = Color(0.7, 0.7, 0.7, 1)
-distancia_uso = -16.0
 
-[node name="Hotspots" type="Node2D" parent="." unique_id=572672615]
+[node name="Hotspots" type="Node2D" parent="."]
 
-[node name="Regions" type="Node2D" parent="." unique_id=990257287]
+[node name="Regions" type="Node2D" parent="."]
 
-[node name="Markers" type="Node2D" parent="." unique_id=1947649576]
+[node name="Markers" type="Node2D" parent="."]
 
-[node name="Afuera" type="Marker2D" parent="Markers" unique_id=689969235]
+[node name="Afuera" type="Marker2D" parent="Markers"]
 position = Vector2(-14, 140)
 
-[node name="EnLaPuerta" type="Marker2D" parent="Markers" unique_id=1776610079]
+[node name="EnLaPuerta" type="Marker2D" parent="Markers"]
 position = Vector2(16, 140)
 
-[node name="Inicio" type="Marker2D" parent="Markers" unique_id=163423454]
+[node name="Inicio" type="Marker2D" parent="Markers"]
 position = Vector2(48, 140)
 
-[node name="Archivos" type="Marker2D" parent="Markers" unique_id=857592080]
+[node name="Archivos" type="Marker2D" parent="Markers"]
 position = Vector2(74, 140)
 
-[node name="Escritorio" type="Marker2D" parent="Markers" unique_id=943735617]
+[node name="Escritorio" type="Marker2D" parent="Markers"]
 position = Vector2(160, 142)
 
-[node name="PuertaMaquina" type="Marker2D" parent="Markers" unique_id=664331237]
+[node name="PuertaMaquina" type="Marker2D" parent="Markers"]
 position = Vector2(270, 140)
 
-[node name="Characters" type="Node2D" parent="." unique_id=497731761]
+[node name="Characters" type="Node2D" parent="."]

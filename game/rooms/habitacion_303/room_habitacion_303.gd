@@ -4,19 +4,16 @@ extends PopochiuRoom
 ## Cuando exista el arte, alcanza con poner el fondo en RUTA_FONDO y la "textura" de cada
 ## objeto en el inspector (el código no cambia).
 ##
-## Un sello por habilidad, en orden (así el jugador siempre sabe qué sigue):
-##   Sello 1 (PERTURBAR): Vale está en vivo. Perturbar la cama y el espejo, que están adentro
-##     del cuadro REC: los objetos se mueven en cámara y Vale se pone nerviosa. Ella NO ve a Nuna.
-##   Sello 2 (POSEER): Nuna se mete en el aro de luz; cada clic lo transforma (rosa, ojo, rojo).
-##     Al tercero Vale se asusta de verdad y corta el vivo. Se va al espejo a arreglarse.
-##   Sello 3 (APARECER): Din manda la actualización. El espejo es táctil y los fantasmas no
-##     tienen huellas: hay que USAR el Ratoncito de la 202 en el espejo. Nuna aparece (memoria de 3
-##     rondas) y Vale la VE por primera vez: grita, retrocede contra el placard y la avalancha
-##     muestra lo que nunca sale en cámara.
-##   Cierre: Vale se duerme con el vivo prendido; Nuna posee el teléfono y sube una foto honesta.
-##   De la 303 Nuna solo se lleva el delineador: Gerencia pide firmar y «no da insumos».
-##   El FLACOZEMPIC queda en la mesa de luz: es un chiste, no un objeto.
-##   Perturbar otras cosas (placard, trípode, mesa de luz…) da reacciones, pero no hace falta.
+## Un juego por habilidad:
+##   Sello 1 (POSEER): Vale está en vivo; solo cuenta lo que entra en cámara (el cuadro REC).
+##     Mirar el aro de luz y poseerlo; cada clic lo transforma (rosa, ojo, rojo). Al tercero
+##     el chat se asusta y Vale corta el vivo.
+##   Sello 2 (APARECER): Vale va al espejo. Nuna aparece en el espejo y la calibración es un
+##     juego de memoria de 3 rondas que revela «LA CÁMARA SOLO MIRA DONDE LA APUNTÁS».
+##   Sello 3 (PERTURBAR): Vale vuelve al vivo. Perturbar el trípode gira la cámara hacia la
+##     mitad real; perturbar el placard: avalancha en vivo.
+##   Los tres sellos se pueden hacer en cualquier orden (Vale vuelve al vivo después de cada uno).
+##   Cierre: Vale se duerme en vivo; Nuna posee el teléfono y sube una foto honesta.
 
 const Data := preload("room_habitacion_303_state.gd")
 const RUTA_FONDO := "res://arte/backgrounds/habitacion_303.png"
@@ -24,8 +21,6 @@ const RUTA_FONDO := "res://arte/backgrounds/habitacion_303.png"
 const RUTA_MAQUINA_ANIM := "res://arte/objetos/maquina_anim.png"
 const RUTA_CUADROS := "res://arte/objetos/cuadros_303.png"
 const FRASES_PROGRESO := ["", "¡Sello uno! Faltan dos.", "¡Dos de tres! ¡Ya casi!", "¡Tres sellos!"]
-## Sello 1: lo que hay que perturbar adentro del cuadro REC.
-const PERTURBAR_EN_VIVO := ["Cama", "Espejo"]
 const MIEDO_PRIMER_SUSTO := 4.0
 const MIEDO_SELLO := 20.0
 const COSTO_ERROR := 1.0
@@ -34,13 +29,11 @@ const COLOR_POSESION := Color(0.78, 0.55, 1.0)
 const CUADRO_PERFECTO := Rect2(166, 40, 152, 110)  # cama, cuadros, mesa de luz y espejo
 const CUADRO_REAL := Rect2(22, 40, 80, 110)        # el placard
 ## Dónde está Vale según su estado.
-const POS_VALE_CAMA := Vector2(214, 123)  # la cama ahora es más chica: Vale se sienta más abajo
+const POS_VALE_CAMA := Vector2(214, 117)
 const POS_VALE_ESPEJO := Vector2(286, 149)
-## Donde Vale cae sentada después de chocar el placard (al lado de la puerta).
-const POS_VALE_PLACARD := Vector2(112, 150)
 ## Juego de memoria del espejo (0 = FILTRO, 1 = LUZ, 2 = CONTRASTE, 3 = LIKE).
 const RONDAS_MEMORIA := [[1, 3], [1, 3, 0], [1, 3, 0, 2]]
-const FRASE_MEMORIA := ["FILTRO PARA", "FANTASMAS:", "NADA QUE TAPAR"]
+const FRASE_MEMORIA := ["LA CÁMARA", "SOLO MIRA", "DONDE LA APUNTÁS"]
 const MOSTRAR_ETIQUETAS := true  # nombres sobre las cajas grises (sacar cuando haya arte)
 
 ## Textos de cada objeto: [nombre antes de mirar, nombre de Nuna, frase al mirar, al perturbar, al agarrar]
@@ -53,8 +46,8 @@ const TEXTOS := {
 	"Tocador": ["mesa de luz", "Doña Mesita", "Una mesa de luz llena de cosas para tapar a la persona.", "¡Tiemblan los frasquitos!", "Pesa más que yo."],
 	"Espejo": ["espejo", "Espejo Juez", "Un espejo que pone nota: «Piel 6/10». Botones: FILTRO, LUZ, CONTRASTE y LIKE.", "Me califica: «Fantasma 0/10». ¡No me registra!", "Está atornillado. Como sus notas."],
 	"Maquillaje": ["maquillaje", "Pintura Tapadora", "Pintura para tapar a la persona.", "¡Se cae un pincel!", "No me va a tapar nada: ya soy transparente."],
-	"Delineador": ["delineador", "Delineador", "Un delineador. Sirve para remarcar lo que uno quiere que se vea.", "Rueda un poquito.", "Me lo llevo. Escribe y no se borra: para firmar, sirve."],
-	"Flacozem": ["frasquito", "FLACOZEMPIC™", "FLACOZEMPIC™: «¡Hace desaparecer lo que sobra!». Vale tiene tres. Y le sobra nada.", "Tiembla el frasco. Hasta el frasco tiene miedo de no entrar en el cuadro.", "¿Para qué? Yo ya desaparecí. Y sin receta."],
+	"Delineador": ["delineador", "Delineador", "Un delineador. Sirve para remarcar lo que uno quiere que se vea.", "Rueda un poquito.", "Me lo llevo. Algo voy a tener que escribir."],
+	"Flacozem": ["frasquito", "FLACOZEM™", "FLACOZEM™: «¡Hace desaparecer lo que sobra!». ¿Y si lo que sobra soy yo?", "No lo toco ni con un susto.", "Lo escondo. Por las dudas."],
 	"Placard": ["placard", "Placard Explosivo", "Ropa con etiqueta: «DEVOLVER EL LUNES». Acá va todo lo que no sale en cámara.", "", "Ni con diez fantasmas."],
 }
 
@@ -83,9 +76,7 @@ const FRASES_EN_CUADRO := [
 	"VALE (al teléfono): Tranqui, chicos, es la conexión. Todo perfecto por acá. ¡Todo perfecto!",
 ]
 var _frase_en_cuadro := 0
-var _ratoncito_usado := false  # (versión vieja: el Ratoncito en el vivo del cierre; ya no se usa)
-var _ratoncito_en_espejo := false  # el Ratoncito está enchufado al espejo: ya se puede calibrar
-var _espejo_pidio_raton := false  # Nuna ya probó tocar el espejo y no la registró
+var _ratoncito_usado := false  # el Ratoncito ya mantuvo el vivo "activo" en el cierre
 
 
 func _enter_tree() -> void:
@@ -202,7 +193,6 @@ func _on_room_entered() -> void:
 			obj.frase_perturbar = t[3]
 			obj.frase_agarrar = t[4]
 	Globals.extra_activo = ""
-	_ajustar_zonas_mesa_de_luz()
 	_sincronizar_zonas_clic()
 	_crear_rec()
 	if not state.entrada_completada:
@@ -236,7 +226,8 @@ func _restaurar_visual() -> void:
 			obj.description = obj.nombre_visible()
 	if Globals.tiene_extra("delineador"):
 		$Props/Delineador.hide()
-	$Props/Flacozem.show()  # el FLACOZEMPIC ya no se lleva: queda siempre en la mesa de luz
+	if state.flacozem_escondido:
+		$Props/Flacozem.hide()
 	_poner_vale(state.vale_estado)
 	if state.sello_placard:
 		$Props/Placard.color = Color(0.30, 0.10, 0.12)
@@ -264,9 +255,8 @@ func _on_room_transition_finished() -> void:
 		["NUNA", "¡La 303! Hay luz… Alguien está despierto."],
 		["DIN", "Orden de trabajo: asustá a la huésped y ganá 3 sellos.", "(Turno en vivo. Sonreí.)"],
 		["DIN", "La huésped está transmitiendo. Lo que no sale en cámara, no pasó. ♥", "(El cuadro con REC es lo que ve la cámara.)"],
-		["DIN", "Primero MIRÁ: presentate con cada cosa. Después usá lo que aprendiste: PERTURBAR y POSEER.", "(Y si te portás bien, una actualización nueva.)"],
-		["NUNA", "Igual que Ofelia y Bruno: ella no me ve. Solo ve las cosas que se mueven."],
-		["DIN", "Exacto. Para un humano sos aire con iniciativa. ♥"],
+		["DIN", "Primero MIRÁ: presentate con cada cosa. Después usá todo lo que aprendiste: PERTURBAR y POSEER.", "(Y si te portás bien, una actualización nueva.)"],
+		["DIN", "Tres sustos, en el orden que quieras: el aro de luz, el espejo y el placard. ♥"],
 		["DIN", "Si no se asusta, es un problema de engagement. Tuyo. ♥"],
 		["NUNA", "¡Un vivo! Yo también estuve en vivo una vez. Hace mucho."],
 	])
@@ -318,7 +308,6 @@ func usar_extra(id: String, objetivo: ObjetoInteractivo) -> void:
 		return
 	seleccionar_objeto(objetivo)
 	ocupado = true
-	var sellos_antes: int = Globals.sellos
 	var nombre := String(objetivo.name)
 	if id == "delineador" and nombre == "Espejo":
 		if state.sello_espejo:
@@ -335,13 +324,16 @@ func usar_extra(id: String, objetivo: ObjetoInteractivo) -> void:
 		await _decir("Solo objetos, nunca personas. Y menos con delineador.")
 	elif id == "delineador":
 		await _decir("Mejor no rayo nada. Lo guardo para algo importante.")
+	elif id == "flacozem" and nombre == "Vale":
+		await _decir("No. Este no se lo devuelvo. Ni en chiste.")
 	elif id == "flacozem":
-		await _decir("El FLACOZEMPIC se queda en la mesa de luz. No es mío. Ni de nadie, por suerte.")
-	elif id == "ratoncito" and nombre == "Espejo":
-		await _enchufar_ratoncito()
+		await _decir("No lo dejo en ningún lado. Se queda conmigo, bien guardado.")
+	elif id == "ratoncito" and nombre == "Tripode" and state.vale_estado == "dormida" and not state.foto_subida:
+		await _ratoncito_en_el_vivo()
 	elif id == "ratoncito" and nombre == "Tripode":
 		objetivo._sacudir()
-		await _decir("¿Al teléfono? No. El que no me registra es el espejo.")
+		await _decir("Lo apoyo al lado del teléfono: el vivo parece activo aunque nadie haga nada.")
+		await _decir("…Como Bruno. Como yo. Mejor me lo llevo de vuelta.")
 	elif id == "ratoncito" and nombre == "Vale":
 		await _decir("Ella no necesita algo que haga como que trabaja. Ya lo hace sola, todo el día.")
 	elif id == "ratoncito":
@@ -350,46 +342,9 @@ func usar_extra(id: String, objetivo: ObjetoInteractivo) -> void:
 		await _decir("Es la llave de otra habitación. Acá no abre nada.")
 	else:
 		await _decir("No me ayuda con eso.")
-	# El Ratoncito en el espejo puede terminar el sello 3: mismo cierre que las acciones normales.
-	if Globals.sellos > sellos_antes:
-		await _decir(FRASES_PROGRESO[clampi(Globals.sellos, 0, 3)])
-		if Globals.sellos >= Globals.SELLOS_TOTALES:
-			await _vale_se_duerme()
 	ocupado = false
 	_actualizar_guia()
 	_mostrar_contexto_seleccionado()
-
-
-## El espejo es táctil y los fantasmas no tienen huellas: sin el Ratoncito no la registra.
-func _espejo_no_me_registra() -> void:
-	var espejo: ObjetoInteractivo = $Props/Espejo
-	_espejo_pidio_raton = true
-	await _decir("ESPEJO: Pantalla táctil. Toque para calibrar su rostro.")
-	await _decir("Toco… toco… ¡TOCO!")
-	espejo._sacudir()
-	await _decir("ESPEJO: Toque no detectado. Piel 6/10. Huellas 0/10.")
-	await _decir("¡Claro! Los fantasmas no tenemos huellas. Ni dactilares ni de ningún tipo.")
-	await _decir("Tiene un puerto atrás… ¡El Ratoncito Inquieto de Bruno! Lo USO en el espejo.")
-	G.gui.ui.resaltar_cuaderno()
-	_brillar(espejo)
-
-
-## USAR el Ratoncito en el espejo: si ya está APARECER, se enchufa y arranca la calibración.
-func _enchufar_ratoncito() -> void:
-	var espejo: ObjetoInteractivo = $Props/Espejo
-	if state.sello_espejo:
-		await _decir("El espejo ya me encontró. El Ratoncito se tomó el resto del día.")
-		return
-	if not state.aparicion_desbloqueada:
-		espejo._sacudir()
-		await _decir("Lo enchufo atrás… ESPEJO: «Dispositivo detectado. Ratón 9/10».")
-		await _decir("¡Un ratón tiene mejor nota que Vale! Lo desenchufo antes de que lo contraten.")
-		return
-	_ratoncito_en_espejo = true
-	await _decir("Lo enchufo atrás del espejo. ¡Clic! ESPEJO: «Dispositivo detectado».")
-	await _decir("Un ratón que hace como que trabaja, para un fantasma que hace como que está. Equipo.")
-	await _aparecer_en_espejo()
-	_actualizar_guia()
 
 
 func _seleccion_es_valida() -> bool:
@@ -465,16 +420,15 @@ func _mirar(obj: ObjetoInteractivo) -> void:
 				await _decir("Se compara con gente que no conoce. Con gente que ni existe.")
 		"Tripode":
 			await _decir("¡REC! Lo que no entra en el cuadro, no existe.")
-			if not state.sello_perturbar:
-				await _decir("En el cuadro entran la cama y el espejo. Si se mueven ahí, salen en vivo.")
+			if state.sello_espejo and not state.camara_girada:
+				await _decir("«La cámara solo mira donde la apuntás»… ¿Y si la apunto para el otro lado?")
 		"Placard":
 			await _decir("El rincón perfecto también es alquilado. Hasta el aro tiene etiqueta.")
 		"Espejo":
 			if state.sello_espejo:
 				await _decir("Ahora dice: «2 rostros detectados». Uno soy yo.")
-		"Flacozem":
-			await _decir("Letra chica: «Efectos adversos: desaparecer. Consulte a su fantasma de confianza».")
-			await _decir("…Soy un fantasma de confianza. No lo recomiendo.")
+			elif not state.aparicion_desbloqueada:
+				await _desbloquear_aparicion()
 
 
 func _agarrar(obj: ObjetoInteractivo) -> void:
@@ -487,9 +441,11 @@ func _agarrar(obj: ObjetoInteractivo) -> void:
 		G.gui.ui.resaltar_cuaderno()
 		await _decir("Ahora vive en mi inventario.")
 	elif nombre == "Flacozem":
-		obj._sacudir()
-		await _decir(obj.frase_agarrar)
-		await _decir("Además, si me lo llevo, Vale publicita el frasco vacío. «Tan bueno que se terminó.»")
+		state.flacozem_escondido = true
+		obj.hide()
+		queue_redraw()
+		Globals.agregar_extra("flacozem")
+		await _decir("Me lo llevo. Por las dudas. Ni Vale ni yo lo necesitamos.")
 	else:
 		await _decir(obj.frase_agarrar)
 
@@ -505,16 +461,10 @@ func _tercer_verbo(obj: ObjetoInteractivo) -> void:
 				await _foto_honesta()
 			return
 		"Aparecer":
-			if Globals.tiene_extra("ratoncito") and not _ratoncito_en_espejo:
-				await _espejo_no_me_registra()
-			else:
-				await _aparecer_en_espejo()
+			await _aparecer_en_espejo()
 			return
 	if not obj.puede_perturbar:
 		await _decir(obj.frase_perturbar)
-		return
-	if PERTURBAR_EN_VIVO.has(nombre) and not state.sello_perturbar and state.vale_estado == "vivo":
-		await _perturbar_en_vivo(obj)
 		return
 	match nombre:
 		"Tripode":
@@ -523,20 +473,7 @@ func _tercer_verbo(obj: ObjetoInteractivo) -> void:
 			await _perturbar_placard()
 		"Aro":
 			_reaccionar(obj)
-			if state.sello_aro:
-				await _decir("Ya no ilumina igual. Lo dejo descansar.")
-			else:
-				await _decir("Tiembla un poquito. Primero que Vale se ponga nerviosa: la cama y el espejo están en cámara.")
-		"Flacozem":
-			_reaccionar(obj)
-			_sumar_miedo_primera_vez(obj)
-			await _decir(obj.frase_perturbar)
-			if state.vale_estado == "vivo":
-				_hablando_telefono = true
-				await _decir("VALE (al teléfono): ¡Se movió solo, chicos! …No es publi.")
-				await _decir("VALE (al teléfono): …Bueno, sí es publi. Código VALE10.")
-				_hablando_telefono = false
-				await _decir("Le moví el frasco y lo vendió. Esta chica no se asusta: factura.")
+			await _decir("Tiembla un poquito. Tengo que conocerlo mejor… ¿y si me meto adentro?" if not state.sello_aro else "Ya no ilumina igual. Lo dejo descansar.")
 		_:
 			_reaccionar(obj)
 			if nombre == "Cama":
@@ -561,7 +498,7 @@ func _nombre_tercer_verbo(obj: ObjetoInteractivo) -> String:
 		"Aro":
 			if _poseyendo:
 				return "Transformar"
-			if obj.nombrado and state.sello_perturbar and not state.sello_aro:
+			if obj.nombrado and not state.sello_aro:
 				return "Poseer"
 		"Espejo":
 			if state.aparicion_desbloqueada and not state.sello_espejo:
@@ -572,43 +509,7 @@ func _nombre_tercer_verbo(obj: ObjetoInteractivo) -> String:
 	return ""
 
 
-# ---------- Sello 1: perturbar en vivo (la cama y el espejo) ----------
-
-## La cama y el espejo están adentro del cuadro REC: se mueven en cámara. Vale no ve a Nuna,
-## ve cosas que se mueven solas. Con cada una se pone más nerviosa.
-func _perturbar_en_vivo(obj: ObjetoInteractivo) -> void:
-	var nombre := String(obj.name)
-	_reaccionar(obj)
-	if nombre == "Cama":
-		_reposo(obj, &"arrugada", false)
-	if state.perturbados.has(nombre):
-		await _decir("Ese ya lo moví. Falta el otro: " + ("el espejo." if nombre == "Cama" else "la cama."))
-		return
-	_sumar_miedo_primera_vez(obj)
-	await _decir(obj.frase_perturbar if not obj.frase_perturbar.is_empty() else "¡Buu!")
-	var hechos := PERTURBAR_EN_VIVO.filter(func (n): return state.perturbados.has(n)).size()
-	_actualizar_medio_sello()
-	if hechos < PERTURBAR_EN_VIVO.size():
-		_hablando_telefono = true
-		await _decir("VALE (al teléfono): ¿Vieron eso? …Nada, chicos. Es el aire. ¡Sonrían!")
-		_hablando_telefono = false
-		await _decir("Se rió… pero miró de reojo. Le tembló la sonrisa. ¡Otro más!")
-		_brillar($Props/Espejo if nombre == "Cama" else $Props/Cama)
-		return
-	_hablando_telefono = true
-	await _decir("VALE (al teléfono): ¿Se movió solo? …Jaja. Comenten «fantasma» si lo vieron. Ja.")
-	await _decir("CHAT: «FANTASMA» «fantasma» «FANTASMAAA» «no mientas, es un hilo»")
-	_hablando_telefono = false
-	await _decir("Ese último «ja» ya no era risa. ¡Está nerviosa!")
-	state.sello_perturbar = true
-	Globals.aumentar_vela(MIEDO_SELLO)
-	Globals.otorgar_sello(&"perturbar_303")
-	await _decir("DIN: El miedo sube el engagement. ♥")
-	await _decir("Ahora, desde adentro. ¡A POSEER la Santa Aureola!")
-	_brillar($Props/Aro)
-
-
-# ---------- Sello 2: el aro de luz (Poseer, estilo Haunt the House) ----------
+# ---------- Sello 1: el aro de luz (Poseer, estilo Haunt the House) ----------
 
 func _poseer_aro() -> void:
 	await _decir("¡La mejor versión de mi espanto! Permiso, Santa Aureola… me meto.")
@@ -647,8 +548,8 @@ func _transformar_aro() -> void:
 			tw.tween_interval(0.12)
 			await tw.finished
 			aro.visible = true
-			await _decir("CHAT: «¿¿QUÉ ES ESO ATRÁS??» «VALE DATE VUELTA»")
-			await _decir("VALE: ¡¿QUÉ ES ESO?! ¡Corto, corto, corto!")
+			await _decir("CHAT: «¿¿QUÉ ES ESO ATRÁS??»")
+			await _decir("VALE: ¡¿QUÉ ES ESO?! …¡Chau, chicos, chau!")
 			_rec_visible = false
 			_actualizar_rec()
 			aro.color = Color(1.0, 0.95, 0.70)
@@ -659,19 +560,16 @@ func _transformar_aro() -> void:
 			state.sello_aro = true
 			Globals.aumentar_vela(MIEDO_SELLO)
 			Globals.otorgar_sello(&"aro_303")
-			await _decir("¡Cortó el vivo! Ahora sí se asustó de verdad.")
-			await _decir("VALE: …Me tiemblan las manos. Me arreglo un poco y vuelvo. Nadie puede verme así.")
-			_poner_vale("espejo")
-			await _decir("Se fue al espejo. A taparse el susto con maquillaje.")
-			await _desbloquear_aparicion()
+			await _decir("¡Cortó el vivo!")
+			await _decir("VALE: …Respiro. Me acomodo el pelo. ¡Volví, chicos!")
+			_volver_al_vivo()
 
 
 func _desbloquear_aparicion() -> void:
 	await get_tree().create_timer(0.5).timeout
-	await G.gui.ui.mostrar_certificacion("DIN: Actualización disponible: APARECER (beta).", "(Funciona en superficies que reflejan. El humano TE VE.)")
-	await _decir("¿Que me vean? ¿A mí? ¡Por fin!")
-	await _decir("DIN: Mostrate. Pero bien. Tenés una sola primera impresión. ♥")
-	await _decir("El espejo de Vale… ¡APARECER ahí!")
+	await G.gui.ui.mostrar_certificacion("DIN: Actualización disponible: APARECER (beta).", "(Solo ante alguien despierto y en superficies que reflejan.)")
+	await _decir("¿Que me vean? ¡Por fin!")
+	await _decir("DIN: Mostrate. Pero bien. ♥")
 	state.aparicion_desbloqueada = true
 	_brillar($Props/Espejo)
 
@@ -688,10 +586,11 @@ func _volver_al_vivo() -> void:
 func _aparecer_en_espejo() -> void:
 	var espejo: ObjetoInteractivo = $Props/Espejo
 	if state.vale_estado != "espejo":
+		await _decir("VALE: Un segundito, chicos… me miro al espejo.")
 		_poner_vale("espejo")
 		_rec_visible = false
 		_actualizar_rec()
-	await _decir("Vale está despierta y mirándose. ¡Ahora!")
+	await _decir("Vale está despierta y mirando el espejo. ¡Ahora!")
 	await _parpadear_nuna(false)
 	if espejo is ObjetoAnimado:
 		_reposo(espejo, &"calibrando")
@@ -726,59 +625,28 @@ func _aparecer_en_espejo() -> void:
 		_reposo(espejo, &"encendido")
 		await _parpadear_nuna(true)
 		await _decir("Mejor salgo. Ya vuelvo a calibrarlo.")
+		_volver_al_vivo()
 		return
 	var espejo_anim := espejo as ObjetoAnimado
 	if espejo_anim != null and espejo_anim.reproducir(&"nuna_aparece"):
 		await get_tree().create_timer(0.47).timeout
 		espejo_anim._anim.pause()  # se queda con Nuna sorprendida en el reflejo
 	_reposo($Props/Vale, &"espejo_susto")
-	await _decir("ESPEJO: 2 rostros detectados.")
-	await _decir("VALE: …")
-	await _decir("VALE: ¡¡¡AAAAH!!! ¡¡HAY ALGUIEN EN EL ESPEJO!!")
-	await _decir("¡Me vio! ¡ME VIO! Es la primera persona que me ve en toda mi muerte.")
+	await _decir("ESPEJO: 2 rostros detectados. El otro es más auténtico.")
 	await _parpadear_nuna(true)
 	$Props/Vale.color = Color(1, 1, 1)
 	_reposo($Props/Vale, &"espejo_senala")
-	await _decir("VALE: ¡Un fantasma! ¡Transparente! ¡Sin filtro! ¡Sin NADA!")
-	await _decir("VALE: …¿Es el FLACOZEMPIC? ¡Decía «lo que sobra», no TODO!")
-	await _decir("¡Eh! Yo no tomé nada. Esto es natural.")
-	await _decir("ESPEJO: Rostro 2: «Fantasma 10/10. Más auténtico que el rostro 1».")
-	await _decir("VALE: ¿Más auténtico que yo? ¡¿Hasta un fantasma?!")
-	_reposo(espejo, &"encendido")
+	await _decir("VALE: …¿Quién? No hay nadie. ¿Más auténtico que yo?")
 	state.sello_espejo = true
-	await _avalancha_del_placard()
 	Globals.aumentar_vela(MIEDO_SELLO)
 	Globals.otorgar_sello(&"espejo_303")
-
-
-## Vale retrocede del espejo y choca contra el placard: se abre y sale todo lo que nunca
-## entra en cámara. Ya no hay vivo: esto lo ve solo ella (y Nuna).
-func _avalancha_del_placard() -> void:
-	var placard: ObjetoInteractivo = $Props/Placard
-	await _decir("Vale sale corriendo para la puerta…")
-	var vale: ObjetoInteractivo = $Props/Vale
-	for paso in 8:  # a saltitos, cuadro a cuadro
-		vale.fijar_anclaje(POS_VALE_ESPEJO.lerp(POS_VALE_PLACARD, (paso + 1) / 8.0).round())
-		await get_tree().create_timer(0.06).timeout
-	await _decir("¡…y se lleva puesto el placard!")
-	placard.color = Color(0.30, 0.10, 0.12)
-	var placard_anim := placard as ObjetoAnimado
-	if placard_anim != null and placard_anim.reproducir(&"abre"):
-		await get_tree().create_timer(0.42).timeout
-		placard_anim.reproducir(&"avalancha")
-		await get_tree().create_timer(1.0).timeout
-	else:
-		await _avalancha()
-	_reposo(placard, &"abierto")
-	state.sello_placard = true
-	_poner_vale("llora_rie")
-	vale.fijar_anclaje(POS_VALE_PLACARD)  # sentada en el piso, entre la ropa
-	await _decir("Ropa con etiqueta. «DEVOLVER EL LUNES». Cajas. Tres FLACOZEMPIC sin abrir. Un aro de repuesto.")
-	await _decir("VALE: …No es mía. Nada de esto es mío. Es todo canje.")
-	await _decir("VALE: El lunes devuelvo la ropa. El aro. El cuarto. ¿Y el susto a quién se lo devuelvo?")
-	await _decir("Vale llora y se ríe a la vez.")
-	await _decir("¡Todo prestado! Yo tengo una sábana y también es de la empresa. Somos colegas.")
-	Globals.anotar("Vale: el cuarto, la ropa y la cara, de canje. Yo: la sábana, de la empresa. Colegas.")
+	await _decir("«La cámara solo mira donde la apuntás». Me lo anoto.")
+	Globals.anotar("La cámara solo mira donde la apuntás.")
+	_volver_al_vivo()
+	_reposo(espejo, &"encendido")
+	await _decir("VALE: ¡Perdón, chicos, volví! Problemas técnicos.")
+	if not state.camara_girada:
+		_brillar($Props/Tripode)
 
 
 # ---------- Sello 3: la avalancha (Perturbar) ----------
@@ -786,14 +654,20 @@ func _avalancha_del_placard() -> void:
 func _perturbar_tripode() -> void:
 	var tripode: ObjetoInteractivo = $Props/Tripode
 	tripode._sacudir()
-	_sumar_miedo_primera_vez(tripode)
-	if state.vale_estado == "vivo":
-		_hablando_telefono = true
-		await _decir("VALE (al teléfono): ¡Ay! Se movió la cámara… ¡Ya está, chicos!")
-		_hablando_telefono = false
-		await _decir("Lo acomodó en un segundo. La cámara siempre vuelve al rincón perfecto.")
-	else:
-		await _decir("Tiembla el trípode. Nadie lo está mirando.")
+	if state.camara_girada:
+		await _decir("Ya mira para el lado del desorden. Que se quede ahí.")
+		return
+	await _decir("Te empujo despacito… para el otro lado.")
+	for i in 4:  # el cuadro REC se corre a saltitos, cuadro a cuadro
+		_cuadro_actual = Rect2(CUADRO_PERFECTO.position.lerp(CUADRO_REAL.position, (i + 1) / 4.0), CUADRO_PERFECTO.size.lerp(CUADRO_REAL.size, (i + 1) / 4.0))
+		_actualizar_rec()
+		await get_tree().create_timer(0.25).timeout
+	state.camara_girada = true
+	_cuadro_actual = CUADRO_REAL
+	_actualizar_rec()
+	_actualizar_medio_sello()
+	await _decir("Vale no se dio cuenta. La cámara ahora mira la otra mitad.")
+	_brillar($Props/Placard)
 
 
 func _perturbar_placard() -> void:
@@ -801,10 +675,34 @@ func _perturbar_placard() -> void:
 	if state.sello_placard:
 		await _decir("Ya no le entra nada más. Ni a él ni a Vale.")
 		return
-	_reaccionar(placard)
-	_sumar_miedo_primera_vez(placard)
-	await _decir("Tiembla… está llenísimo. Pero queda fuera de cámara: no lo ve nadie.")
-	await _decir("Algún día alguien lo va a abrir. Y no voy a ser yo.")
+	if not state.camara_girada:
+		_reaccionar(placard)
+		_sumar_miedo_primera_vez(placard)
+		await _decir("Tiembla… pero si lo abro ahora, no lo ve nadie. La cámara mira para el otro lado.")
+		return
+	await _decir("¡Placard, es tu momento!")
+	placard.color = Color(0.30, 0.10, 0.12)
+	var placard_anim := placard as ObjetoAnimado
+	if placard_anim != null and placard_anim.reproducir(&"abre"):
+		await get_tree().create_timer(0.42).timeout
+		placard_anim.reproducir(&"avalancha")
+		await get_tree().create_timer(1.0).timeout  # la avalancha ya está dibujada en el placard
+	else:
+		await _avalancha()  # sin arte: rectangulitos de prueba
+	_reposo(placard, &"abierto")
+	await _decir("CHAT: «¿¿ESA ES SU PIEZA DE VERDAD??»")
+	await _decir("CHAT: «igual que la mía jajaja»")
+	_poner_vale("llora_rie")
+	await _decir("VALE: …No es mía. Nada de esto es mío.")
+	await _decir("Vale llora y se ríe a la vez.")
+	await _decir("…Ay. Ella no eligió mostrar esto. ¿Me pasé?")
+	await _decir("El chat dice «igual que la mía». ¿Se asustaron o se alegraron?")
+	state.sello_placard = true
+	Globals.aumentar_vela(MIEDO_SELLO)
+	Globals.otorgar_sello(&"placard_303")
+	if Globals.sellos < Globals.SELLOS_TOTALES:
+		await _decir("VALE: …Bueno. Sigo, chicos. El show sigue.")
+		_volver_al_vivo()
 
 
 ## Ropa con etiqueta, cajas y vasos caen dentro del cuadro (gray box: rectangulitos).
@@ -830,9 +728,10 @@ func _vale_se_duerme() -> void:
 	_cuadro_actual = CUADRO_PERFECTO
 	_rec_visible = true
 	_actualizar_rec()
-	await _decir("Vale se tira en la cama. Prende el vivo de nuevo, «para no perder la racha»…")
-	await _decir("…y se duerme. Del cansancio. El vivo sigue prendido.")
+	await _decir("Vale volvió a la cama… y se durmió. El vivo sigue prendido.")
 	await _decir("DIN: Falta el cierre, equipo. Un susto que se comparta. ♥")
+	if Globals.tiene_extra("ratoncito"):
+		await _decir("El vivo sigue solo, sin nadie… como la compu de Bruno.")
 	_brillar($Props/Tripode)
 
 
@@ -876,12 +775,10 @@ func _foto_honesta() -> void:
 	_reposo($Props/Vale, &"despierta_lee")
 	await G.gui.ui.mostrar_certificacion("Tu autenticidad rinde 300%. ¡Subí otra hoy!", "(Espectragram te recomienda: ser auténtica todos los días a las 9.)")
 	_poner_vale("llora_rie")
-	await _decir("VALE: 48 mil likes. Durmiendo. Nunca me fue tan bien trabajando.")
-	await _decir("VALE: …Ahora voy a tener que dormir así todos los días. A las 9. Con buena luz.")
 	await _decir("Llora y se ríe. Otra vez las dos cosas.")
-	await _decir("¡Dormir rinde! Hay que avisarle a Bruno. …Mejor no. Lo pone en el calendario.")
+	await _decir("…Le mostré a todos algo que no eligió mostrar. Eso también cuenta como susto, ¿no?")
 	await G.gui.ui.mostrar_certificacion("REGISTRO: SUSTO MÁXIMO.", "(El Registro no distingue emociones.)")
-	Globals.anotar("Vale se durmió y rindió 300%. Si descansar también rinde, ¿cuándo se descansa?")
+	Globals.anotar("Vale muestra una vida prestada y la devuelve el lunes. Yo no tengo nada que devolver. ¿Qué me falta a mí?")
 	await _mision_cumplida()
 
 
@@ -891,11 +788,10 @@ func _mision_cumplida() -> void:
 	state.mision_completada = true
 	Globals.llenar_vela(Ajustes.LUMI_HABITACION_ID)
 	await _decir("DIN: Presentate en Gerencia para tu evaluación de desempeño. ♥")
-	await _decir("DIN: Traé con qué firmar. La empresa no da insumos. ♥")
-	await _decir("¿Gerencia? ¿Arriba de todo? ¿Y con qué firmo? No tengo lapicera. Ni huellas.")
+	await _decir("¿Gerencia? ¿Arriba de todo?")
 	if not Globals.tiene_extra("delineador"):
 		_brillar($Props/Delineador)
-		await _decir("…Ese delineador de la mesa de luz. Escribe y no se borra. Ese me llevo.")
+		await _decir("Antes de irme… ese delineador de la mesa de luz me puede servir.")
 	_brillar($Props/Puerta)
 
 
@@ -904,7 +800,7 @@ func _mision_cumplida() -> void:
 func _salir_de_la_303() -> void:
 	if not Globals.tiene_extra("delineador"):
 		_brillar($Props/Delineador)
-		await _decir("Me falta con qué firmar. El delineador está en la mesa de luz.")
+		await _decir("Me falta el delineador. Está en la mesa de luz.")
 		return
 	var salir: bool = await PreguntaSiNo.preguntar(self, "¿Subir a la Gerencia?")
 	if not salir:
@@ -977,23 +873,6 @@ func _poner_vale(estado: String) -> void:
 
 ## Popochiu arma la zona de clic antes de que el objeto calcule su rectángulo:
 ## acá la copiamos al polígono real, así el clic coincide con lo que se ve.
-## La mesa de luz tapaba con su zona de clic al delineador (que mide 3 px de alto), al
-## maquillaje y al Flacozem. Ahora la mesa empieza debajo de la tapa y el delineador tiene
-## una zona más alta, así se puede elegir y agarrar sin puntería de cirujano.
-func _ajustar_zonas_mesa_de_luz() -> void:
-	var ajustes_zona := {
-		"Delineador": Rect2(0, -4, 13, 8),
-		"Tocador": Rect2(3, 13, 36, 31),
-	}
-	for nombre in ajustes_zona:
-		var obj = get_node_or_null("Props/" + str(nombre))
-		if obj == null or not obj.has_method("_rect_local"):
-			continue
-		obj.zona_clic = ajustes_zona[nombre]
-		var rect: Rect2 = obj._rect_local()
-		obj.interaction_polygon = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-
-
 func _sincronizar_zonas_clic() -> void:
 	for obj in get_props():
 		if obj is ObjetoInteractivo and not obj.interaction_polygon.is_empty():
@@ -1110,26 +989,22 @@ func _brillar(nodo: CanvasItem) -> void:
 func _texto_guia() -> String:
 	if state.mision_completada:
 		if not Globals.tiene_extra("delineador"):
-			return "Gerencia pide firmar: AGARRÁ el delineador de la mesa de luz antes de irte."
+			return "Antes de irte, llevate el delineador de la mesa de luz."
 		return "¡Turno cumplido! Mirá la puerta para subir a la Gerencia."
 	if state.vale_estado == "dormida" and not state.foto_subida:
 		return "Vale se durmió en vivo. Poseé el teléfono del trípode."
 	if _poseyendo:
-		return "Sello 2: estás adentro del aro. Hacé clic en el aro para transformarlo (%d de 3)." % state.aro_forma
-	if not state.sello_perturbar:
-		if not ($Props/Cama.nombrado and $Props/Espejo.nombrado):
-			return "Vale está EN VIVO y no te ve. Mirá todo: lo que está en el cuadro REC sale en cámara."
-		var hechos := PERTURBAR_EN_VIVO.filter(func (n): return state.perturbados.has(n)).size()
-		return "Sello 1: PERTURBÁ la cama y el espejo, que salen en cámara (%d de 2)." % hechos
+		return "Estás adentro del aro. Tocá TRANSFORMAR (%d de 3)." % state.aro_forma
+	if Globals.sellos == 0 and not $Props/Aro.nombrado and not $Props/Espejo.nombrado:
+		return "Vale está EN VIVO: solo cuenta lo que entra en el cuadro REC. Mirá todo."
+	var faltan: Array[String] = []
 	if not state.sello_aro:
-		if not $Props/Aro.nombrado:
-			return "Sello 2: mirá el aro de luz. Después, POSEELO."
-		return "Sello 2: POSEÉ el aro de luz y transformalo."
+		faltan.append("aro: POSEER")
 	if not state.sello_espejo:
-		if _espejo_pidio_raton and not _ratoncito_en_espejo:
-			return "Sello 3: el espejo es táctil y no tenés huellas. USÁ el Ratoncito Inquieto (inventario) en el espejo."
-		return "Sello 3: Vale se está mirando. ¡APARECÉ en el espejo! Ahora sí te va a ver."
-	return "Vale se va a dormir…"
+		faltan.append("espejo: APARECER")
+	if not state.sello_placard:
+		faltan.append("placard: PERTURBAR" if state.camara_girada else "girá el trípode")
+	return "En el orden que quieras: " + " · ".join(faltan)
 
 
 func _actualizar_guia() -> void:
@@ -1138,17 +1013,13 @@ func _actualizar_guia() -> void:
 
 
 ## Medio sello (como en la 202): el casillero que sigue se llena hasta la mitad cuando el
-## sello en curso está empezado. Perturbar: uno de los dos. Aro: ya lo poseíste. Espejo:
-## pasaste una ronda.
+## sello en curso está empezado. Aro: ya lo poseíste. Espejo: pasaste una ronda. Placard: la
+## cámara ya mira el desorden.
 func _actualizar_medio_sello() -> void:
-	# Medio casillero para el sello que está en curso (van en orden).
-	var medio := false
-	if not state.sello_perturbar:
-		medio = PERTURBAR_EN_VIVO.any(func (n): return state.perturbados.has(n))
-	elif not state.sello_aro:
-		medio = _poseyendo or state.aro_forma > 0
-	elif not state.sello_espejo:
-		medio = state.espejo_ronda > 0
+	# Cualquier sello empezado (en cualquier orden) llena medio casillero.
+	var medio: bool = (not state.sello_aro and (_poseyendo or state.aro_forma > 0)) \
+			or (not state.sello_espejo and state.espejo_ronda > 0) \
+			or (not state.sello_placard and state.camara_girada)
 	G.gui.ui.mostrar_medios_sellos(Globals.sellos + 1 if medio else 0)
 
 

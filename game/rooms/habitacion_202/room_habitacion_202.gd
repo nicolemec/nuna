@@ -460,12 +460,12 @@ func _mision_cumplida() -> void:
 	$Props/Bruno.asustarse()
 	await get_tree().create_timer(1.0).timeout
 	await _decir("BRUNO: ¡¿LAS 3?! ¡LA PRESENTACIÓN!")
-	await _decir("¡Se despertó! …Y no me ve. Ni me mira. Mira el teléfono.")
-	await _decir("BRUNO (grabando un audio): Jefe, ya la mando. Es la del cliente… de su jefe, ¿no?")
-	await _decir("El jefe del jefe. Es como una mamushka de jefes.")
-	await _decir("BRUNO (grabando un audio): Y si sale bien… ¿mañana me dan otra?")
-	await _decir("Si sale bien, le dan más trabajo. Qué premio.")
-	await _decir("BRUNO (grabando un audio): …Llego al viernes. Seguro llego al viernes.")
+	await _decir("¡Se despertó! ¿Para quién es la presentación?")
+	await _decir("BRUNO (a nadie): Para el cliente… del jefe de mi jefe.")
+	await _decir("¿Y vos qué ganás?")
+	await _decir("BRUNO (a nadie): Que mañana me den otra.")
+	await _decir("¿Y adónde llegás con todo eso?")
+	await _decir("BRUNO (a nadie): …Al viernes.")
 	$Props/Telefono.reproducir(&"vibra")
 	await _decir("Le vibra el teléfono…")
 	await G.gui.ui.mostrar_certificacion("«Gracias por tu propuesta. Esta vez elegimos a otro perfil. ¡Éxitos!»", "(Enviado a las 3:00.)")
@@ -486,7 +486,6 @@ func _llevarse_ratoncito() -> void:
 	await C.player.walk(raton.punto_de_uso() if raton is ObjetoInteractivo else raton.global_position)
 	await _decir("¿Y este? El Ratoncito Inquieto: mueve el mouse para que parezca que alguien trabaja.")
 	await _decir("Bruno ya no lo necesita. Me lo llevo: la empresa no da insumos.")
-	await _decir("Y las pantallas táctiles no registran fantasmas: no tenemos huellas. Un ratón, sí.")
 	for i in 3:
 		raton.visible = not raton.visible
 		await get_tree().create_timer(0.1).timeout
@@ -597,14 +596,7 @@ func _texto_guia() -> String:
 	if state.mision_completada:
 		return "¡Turno cumplido! Mirá la puerta para volver a la recepción."
 	if state.poseer_desbloqueado:
-		# Lo que ya asustaste se puede POSEER; lo que no, primero hay que asustarlo.
-		var partes: Array[String] = []
-		for nombre in ["Laptop", "Cafetera", "Reloj"]:
-			var corto: String = {"Laptop": "compu", "Cafetera": "cafetera", "Reloj": "reloj"}[nombre]
-			if state.poseidos.has(nombre):
-				continue
-			partes.append(corto + (": POSEER" if _puzzle_resuelto(nombre) else ": asustar primero"))
-		return "Poseé lo que ya asustaste · " + " · ".join(partes)
+		return "Asustá y poseé la compu, la cafetera y el reloj, en el orden que quieras (%d de 3)." % state.poseidos.size()
 	if state.mails_resueltos > 0 and not state.laptop_quemada:
 		return "La compu todavía aguanta. Seguí contestando sus mails."
 	if $Props/Calendario.nombrado and not state.alarma_sonada:
@@ -662,17 +654,8 @@ func _medio_sello() -> void:
 	if not state.poseer_desbloqueado:
 		await _desbloquear_poseer()
 	else:
-		await _decir("¡Y ahora lo puedo poseer! Lo que asusto, después lo poseo.")
-	_senalar_poseibles()
+		await _decir("¡Y ahora lo puedo poseer!")
 	_actualizar_guia()
-
-
-## Lo que ya se asustó y todavía no se poseyó vibra: «a este, metete adentro».
-func _senalar_poseibles() -> void:
-	for nombre in ["Laptop", "Cafetera", "Reloj"]:
-		var nodo := get_node_or_null("Props/" + nombre) as CanvasItem
-		if nodo != null and _puzzle_resuelto(nombre) and not state.poseidos.has(nombre):
-			_brillar(nodo)
 
 
 func _desbloquear_poseer() -> void:
@@ -681,11 +664,9 @@ func _desbloquear_poseer() -> void:
 	await _decir("Le vibra el teléfono al muchacho…")
 	await G.gui.ui.mostrar_certificacion("DIN: Actualización disponible: POSEER (beta).", "(Al continuar aceptás los términos y condiciones.)")
 	$Props/Telefono.mostrar_reposo()
-	await _decir("DIN: Metete adentro de lo que ya asustaste. Si se mueve solo, el humano se despierta. ♥")
-	await _decir("¿Y qué dicen los términos y condiciones?")
-	await _decir("DIN: Que sí. ♥")
+	await _decir("DIN: Metete adentro de un objeto. Si se mueve solo, el humano se despierta. ♥")
 	state.poseer_desbloqueado = true
-	await _decir("O sea: primero lo asusto, después me meto adentro. Lo que ya se movió, ya me conoce.")
+	await _decir("¡Puedo poseer lo que ya asusté! ¡Desde adentro!")
 
 
 func _se_puede_poseer(obj: ObjetoInteractivo) -> bool:
