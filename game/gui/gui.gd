@@ -178,9 +178,11 @@ func _hay_algo_clickeable_bajo_el_mouse() -> bool:
 	var sala = R.current if is_instance_valid(R.current) else null
 	if sala == null or not sala.has_method("objeto_en") or G.is_blocked or (is_instance_valid(_menu) and _menu.visible):
 		return false
-	if sala.get("ocupado") == true:
-		return false
 	if get_viewport().get_mouse_position().y >= Ajustes.UI_Y:
+		return false
+	if sala.has_method("hay_clickeable_en"):
+		return sala.hay_clickeable_en(sala.get_global_mouse_position())
+	if sala.get("ocupado") == true:
 		return false
 	var obj: ObjetoInteractivo = sala.objeto_en(sala.get_global_mouse_position())
 	return obj != null and obj.visible and obj.clickable

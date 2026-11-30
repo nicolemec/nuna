@@ -1,35 +1,35 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cnrd6qxnukd7g"]
 
-[ext_resource type="Script" path="res://game/rooms/teatro/room_teatro.gd" id="1"]
-[ext_resource type="Texture2D" path="res://arte/backgrounds/escenario.png" id="2"]
+[ext_resource type="Script" uid="uid://birq42qa226fd" path="res://game/rooms/teatro/room_teatro.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://5oiolkb2pc4i" path="res://arte/backgrounds/escenario.png" id="2"]
 
-[node name="RoomTeatro" type="Node2D"]
+[node name="RoomTeatro" type="Node2D" unique_id=1418619100]
 script = ExtResource("1")
-script_name = "Teatro"
 con_consola = false
+script_name = "Teatro"
 width = 320
 height = 180
 
-[node name="Background" type="Sprite2D" parent="."]
+[node name="Background" type="Sprite2D" parent="." unique_id=1281449566]
 texture = ExtResource("2")
 centered = false
 region_enabled = true
 region_rect = Rect2(320, 0, 320, 152)
 
-[node name="Confetti" type="Node2D" parent="."]
+[node name="Confetti" type="Node2D" parent="." unique_id=1084252819]
 position = Vector2(60, -8)
 
-[node name="WalkableAreas" type="Node2D" parent="."]
+[node name="WalkableAreas" type="Node2D" parent="." unique_id=381222524]
 
-[node name="Props" type="Node2D" parent="."]
+[node name="Props" type="Node2D" parent="." unique_id=1960862951]
 
-[node name="Hotspots" type="Node2D" parent="."]
+[node name="Hotspots" type="Node2D" parent="." unique_id=1907459655]
 
-[node name="Regions" type="Node2D" parent="."]
+[node name="Regions" type="Node2D" parent="." unique_id=1734293281]
 
-[node name="Markers" type="Node2D" parent="."]
+[node name="Markers" type="Node2D" parent="." unique_id=509604553]
 
-[node name="Nuna" type="Marker2D" parent="Markers"]
+[node name="Nuna" type="Marker2D" parent="Markers" unique_id=738157267]
 position = Vector2(160, 122)
 
-[node name="Characters" type="Node2D" parent="."]
+[node name="Characters" type="Node2D" parent="." unique_id=348512497]

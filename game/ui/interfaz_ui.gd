@@ -374,6 +374,14 @@ func _crear_hud_superior() -> void:
 	etiqueta_inventario.mouse_entered.connect(_poner_hover.bind("Abrir el inventario"))
 	etiqueta_inventario.mouse_exited.connect(_poner_hover.bind(""))
 	hud.add_child(etiqueta_inventario)
+	# Al entrar en escena la etiqueta se medía con la letra por defecto y quedaba más ancha
+	# (97 px): la palabra se corría a la derecha de los casilleros. Se vuelve a fijar su ancho
+	# cuando ya está en pantalla, así queda centrada sobre los cuatro casilleros.
+	# (Solo el ancho: el alto queda igual que el de SELLOS, así las dos palabras siguen a la misma altura.)
+	var ancho_etiqueta := _ancho_inventario()
+	etiqueta_inventario.ready.connect(func ():
+		(func (): etiqueta_inventario.size.x = ancho_etiqueta).call_deferred()
+	)
 
 	# Botón de volumen: un parlante a la izquierda del inventario.
 	var boton_sonido := TextureRect.new()

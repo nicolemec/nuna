@@ -1,48 +1,119 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://cknjqr5whdhwt"]
 
-[ext_resource type="Script" path="res://game/rooms/gerencia/room_gerencia.gd" id="1"]
-[ext_resource type="Texture2D" path="res://arte/backgrounds/gerencia.png" id="2"]
+[ext_resource type="Script" uid="uid://dj8a8kecua07j" path="res://game/rooms/gerencia/room_gerencia.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cam74gs462wyq" path="res://arte/backgrounds/gerencia_fondo.png" id="2"]
 [ext_resource type="PackedScene" path="res://game/rooms/habitacion_101/props/puerta/prop_puerta.tscn" id="3"]
+[ext_resource type="Texture2D" uid="uid://crqvmmbfi1vp4" path="res://arte/objetos/gerencia/gerencia_lampara.png" id="m0"]
+[ext_resource type="Texture2D" uid="uid://dbalrekd4ul66" path="res://arte/objetos/gerencia/gerencia_silla.png" id="m1"]
+[ext_resource type="Texture2D" uid="uid://bmcvtp060vfht" path="res://arte/objetos/gerencia/gerencia_archivador_izq.png" id="m2"]
+[ext_resource type="Texture2D" uid="uid://c60ulo5hbd35" path="res://arte/objetos/gerencia/gerencia_archivador_der.png" id="m3"]
+[ext_resource type="Texture2D" uid="uid://iu8sdbhjl0l8" path="res://arte/objetos/gerencia/gerencia_escritorio.png" id="m4"]
+[ext_resource type="Texture2D" uid="uid://bvmh4dr15o2ai" path="res://arte/objetos/gerencia/gerencia_papeles_archivo_izq.png" id="m5"]
+[ext_resource type="Texture2D" uid="uid://daq5rjn4qpr1j" path="res://arte/objetos/gerencia/gerencia_papeles_archivo_der.png" id="m6"]
+[ext_resource type="Texture2D" uid="uid://fujo5dr5kk7w" path="res://arte/objetos/gerencia/gerencia_papeles_escritorio_izq.png" id="m7"]
+[ext_resource type="Texture2D" uid="uid://dkvs27nxig554" path="res://arte/objetos/gerencia/gerencia_papeles_escritorio_der.png" id="m8"]
 
-[node name="RoomGerencia" type="Node2D"]
+[node name="RoomGerencia" type="Node2D" unique_id=2003546603]
 script = ExtResource("1")
 script_name = "Gerencia"
 width = 320
 height = 180
 
-[node name="Background" type="Sprite2D" parent="."]
-centered = false
+[node name="Background" type="Sprite2D" parent="." unique_id=1110435671]
 texture = ExtResource("2")
+centered = false
 
-[node name="WalkableAreas" type="Node2D" parent="."]
+[node name="Muebles" type="Node2D" parent="." unique_id=292444879]
 
-[node name="Props" type="Node2D" parent="."]
+[node name="Lampara" type="Sprite2D" parent="Muebles" unique_id=583744193]
+texture_filter = 1
+position = Vector2(144, 6)
+texture = ExtResource("m0")
+centered = false
 
-[node name="Puerta" parent="Props" instance=ExtResource("3")]
+[node name="Silla" type="Sprite2D" parent="Muebles" unique_id=856299865]
+texture_filter = 1
+position = Vector2(142, 74)
+texture = ExtResource("m1")
+centered = false
+
+[node name="ArchivadorIzq" type="Sprite2D" parent="Muebles" unique_id=790877081]
+texture_filter = 1
+position = Vector2(49, 61)
+texture = ExtResource("m2")
+centered = false
+
+[node name="ArchivadorDer" type="Sprite2D" parent="Muebles" unique_id=493345400]
+texture_filter = 1
+position = Vector2(227, 60)
+texture = ExtResource("m3")
+centered = false
+
+[node name="Escritorio" type="Sprite2D" parent="Muebles" unique_id=1700575873]
+texture_filter = 1
+position = Vector2(94, 97)
+texture = ExtResource("m4")
+centered = false
+
+[node name="PapelesArchivoIzq" type="Sprite2D" parent="Muebles" unique_id=1556137102]
+texture_filter = 1
+position = Vector2(55, 55)
+texture = ExtResource("m5")
+centered = false
+
+[node name="PapelesArchivoDer" type="Sprite2D" parent="Muebles" unique_id=151562606]
+texture_filter = 1
+position = Vector2(234, 51)
+texture = ExtResource("m6")
+centered = false
+
+[node name="PapelesEscritorioIzq" type="Sprite2D" parent="Muebles" unique_id=1726763049]
+texture_filter = 1
+position = Vector2(111, 89)
+texture = ExtResource("m7")
+centered = false
+
+[node name="PapelesEscritorioDer" type="Sprite2D" parent="Muebles" unique_id=2122122460]
+texture_filter = 1
+position = Vector2(191, 91)
+texture = ExtResource("m8")
+centered = false
+
+[node name="WalkableAreas" type="Node2D" parent="." unique_id=1342280909]
+
+[node name="Props" type="Node2D" parent="." unique_id=464891013]
+
+[node name="Puerta" parent="Props" unique_id=464526704 instance=ExtResource("3")]
 position = Vector2(16, 152)
+textura = null
+frase_perturbar = ""
+es_prueba = false
+puede_agarrar = false
+color = Color(0.7, 0.7, 0.7, 1)
+distancia_uso = -16.0
 
-[node name="Hotspots" type="Node2D" parent="."]
+[node name="Hotspots" type="Node2D" parent="." unique_id=1301969719]
 
-[node name="Regions" type="Node2D" parent="."]
+[node name="Regions" type="Node2D" parent="." unique_id=892063906]
 
-[node name="Markers" type="Node2D" parent="."]
+[node name="Markers" type="Node2D" parent="." unique_id=910682875]
 
-[node name="Afuera" type="Marker2D" parent="Markers"]
+[node name="Afuera" type="Marker2D" parent="Markers" unique_id=747117905]
 position = Vector2(-14, 140)
 
-[node name="EnLaPuerta" type="Marker2D" parent="Markers"]
+[node name="EnLaPuerta" type="Marker2D" parent="Markers" unique_id=1627738832]
 position = Vector2(16, 140)
 
-[node name="Inicio" type="Marker2D" parent="Markers"]
+[node name="Inicio" type="Marker2D" parent="Markers" unique_id=1438996984]
 position = Vector2(48, 140)
 
-[node name="Archivos" type="Marker2D" parent="Markers"]
+[node name="Archivos" type="Marker2D" parent="Markers" unique_id=2078725498]
 position = Vector2(74, 140)
 
-[node name="Escritorio" type="Marker2D" parent="Markers"]
+[node name="Escritorio" type="Marker2D" parent="Markers" unique_id=971603532]
 position = Vector2(160, 142)
 
-[node name="PuertaMaquina" type="Marker2D" parent="Markers"]
+[node name="PuertaMaquina" type="Marker2D" parent="Markers" unique_id=1775174261]
 position = Vector2(270, 140)
 
-[node name="Characters" type="Node2D" parent="."]
+[node name="Characters" type="Node2D" parent="." unique_id=1031408960]

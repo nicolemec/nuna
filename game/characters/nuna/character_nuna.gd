@@ -97,8 +97,18 @@ func _play_talk() -> void:
 	_play_idle()
 
 
+## Se da vuelta hacia algo y se queda quieta mirando (un cuadro fijo). Antes repetía la
+## animación de caminar en el lugar y parecía trabada.
 func mirar_a(objeto: Vector2) -> void:
 	_play_walk(objeto)
+	$AnimatedSprite2D.pause()
+	$AnimatedSprite2D.frame = 0
+
+
+## Al llegar, deja de "caminar": vuelve a la pose de frente (si no, la animación de
+## caminar seguía en el lugar y se veía trabada al darse vuelta).
+func _on_movement_ended() -> void:
+	_play_idle()
 
 
 func mini_salto() -> void:
