@@ -11,6 +11,26 @@ extends PopochiuRoom
 
 const Data := preload("room_gerencia_state.gd")
 const RUTA_MAQUINA := "res://arte/backgrounds/maquina.png"
+## El cuarto de la máquina (fondo como la 202) y sus piezas, cada una animada por separado.
+const RUTA_CUARTO_MAQUINA := "res://arte/backgrounds/maquina_cuarto.png"
+const DIR_PIEZAS := "res://arte/objetos/maquina/maquina_%s.png"
+## nombre: [x, y, orden, ancho, alto, cuadros, fps, letra chica del NO AUTORIZADO]
+const PIEZAS_MAQUINA := {
+	"bastidor": [140, 8, 0, 78, 58, 1, 1.0, "(Estructura de Gerencia. No se toca.)"],
+	"cano": [36, 0, 1, 14, 90, 1, 1.0, "(Caño de bruma. Viene de la recepción.)"],
+	"engranaje_mediano": [184, 14, 1, 25, 25, 4, 8.0, "(Engranaje en servicio. Mantenga las manos lejos.)"],
+	"engranaje_grande": [150, 22, 2, 37, 37, 4, 5.0, "(Engranaje principal. Producción continua.)"],
+	"engranaje_chico": [142, 47, 3, 17, 17, 4, 10.0, "(Engranaje en servicio. Mantenga las manos lejos.)"],
+	"cable": [206, 116, 3, 62, 8, 1, 1.0, "(No desenchufar. Nunca.)"],
+	"cuerpo": [120, 66, 4, 90, 56, 3, 4.0, "(Procesadora de miedo. Uso exclusivo de Gerencia.)"],
+	"computadora": [266, 84, 4, 34, 40, 4, 3.0, "(Terminal de control. Usuario: GERENCIA.)"],
+	"medidor": [190, 80, 5, 13, 13, 4, 6.0, "(Presión de miedo: óptima.)"],
+	"cinta_entrada": [36, 108, 5, 84, 9, 4, 8.0, "(Línea de entrada. Frascos solamente.)"],
+	"cinta_salida": [210, 112, 5, 40, 9, 4, 8.0, "(Línea de salida. Velas solamente.)"],
+	"caja_velas": [250, 109, 5, 16, 14, 1, 1.0, "(Velas para la recepción. Contadas.)"],
+	"fantasma": [300, 98, 5, 16, 20, 2, 4.0, ""],
+}
+const FRASCOS := ["frasco_ofelia", "frasco_bruno", "frasco_vale"]
 const RUTA_MAQUINA_ANIM := "res://arte/objetos/maquina_anim.png"  # 3 cuadros de 161 x 128
 const RUTA_RECEPCION := "res://arte/backgrounds/recepcion_hotel_bg.png"
 const RUTA_CALLE := "res://arte/backgrounds/calle.png"
@@ -48,6 +68,14 @@ var objeto_seleccionado: ObjetoInteractivo
 var _timbre: AudioStreamPlayer
 var _plano: CanvasLayer
 var _maquina: AnimatedSprite2D
+## El cuarto de la máquina: piezas animadas y los frascos/velas que viajan en las cintas.
+var _piezas: Dictionary = {}
+var _cintas: Array[Tween] = []
+var _nuna_cuarto: AnimatedSprite2D
+var _tocando_maquina := false
+var _ocupada_maquina := false
+var _toques_maquina := 0
+signal _maquina_tocada
 ## Lo que Nuna anotó en el cuaderno antes de subir (sin las tarjetas de la Gerencia).
 var _notas_previas: Array = []
 ## Mientras Nuna busca su expediente, se pueden tocar los muebles.
@@ -69,8 +97,11 @@ func _on_room_entered() -> void:
 	# Sin puerta de entrada: queda el vano negro del fondo y Nuna ya está adentro.
 	C.player.position = $Markers/Inicio.position
 	C.player.show()
+	# Las puertas son las mismas de las habitaciones (cerradas). La de la máquina, espejada.
 	$Props/Puerta.clickable = false
-	$Props/Puerta.hide()
+	$Props/Puerta.mostrar_cerrada()
+	$Props/PuertaMaquina.clickable = false
+	$Props/PuertaMaquina.mostrar_entreabierta(2)  # entreabierta: de ahí sale el ruido de la máquina
 	_timbre = AudioStreamPlayer.new()
 	if ResourceLoader.exists(RUTA_TIMBRE):
 		_timbre.stream = load(RUTA_TIMBRE)
@@ -135,6 +166,14 @@ func _buscar_expediente() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _tocando_maquina and not _ocupada_maquina:
+		var c := event as InputEventMouseButton
+		if c != null and c.pressed and c.button_index == MOUSE_BUTTON_LEFT and c.position.y < Ajustes.UI_Y:
+			var nombre := _pieza_maquina_en(c.position)
+			if not nombre.is_empty():
+				get_viewport().set_input_as_handled()
+				_tocar_pieza(nombre)
+		return
 	if not _buscando or _ocupada_buscando:
 		return
 	var clic := event as InputEventMouseButton
@@ -152,6 +191,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Para la manito del cursor (gui.gd): solo mientras se busca el expediente.
 func hay_clickeable_en(punto: Vector2) -> bool:
+	if _tocando_maquina:
+		return not _ocupada_maquina and not _pieza_maquina_en(get_viewport().get_mouse_position()).is_empty()
 	return _buscando and not _ocupada_buscando and _mueble_en(punto) != null
 
 
@@ -234,11 +275,13 @@ func _la_maquina() -> void:
 	await _din("¡Gracias por tu respuesta! ♥")
 	await C.player.walk($Markers/PuertaMaquina.position)
 	C.player.mirar_a(C.player.global_position + Vector2(20, -20))
+	await $Props/PuertaMaquina.abrir()  # termina de abrirse: de ahí sale la voz
 	await _decir("La voz sale de esta puerta. Hay luz violeta… y bruma.")
 	await _decir("Como en el tubo de la recepción.")
 	await _decir("Permiso…")
 	await _abrir_plano_maquina()
-	await E.wait(1.5)
+	await _entrar_al_cuarto()
+	await E.wait(1.0)
 	await _decir("…")
 	await _decir("Es la máquina que me escupió. Y los caños… son los tubos de abajo.")
 	await _decir("Entran frascos de bruma. Cada uno con su etiqueta.")
@@ -247,14 +290,15 @@ func _la_maquina() -> void:
 	await _decir("No es bruma. Es miedo. Envasado al vacío.")
 	await _decir("Y salen velas. Velas cortitas. Como la que dejé en el mostrador.")
 	await _decir("Entra miedo, sale tiempo. Y el tiempo no vuelve a nadie: se lo queda la máquina.")
-	await _decir("Hay fantasmas empujando las palancas. ¡Hola! ¿Quién los obliga?")
+	await _decir("Hay un fantasma con la computadora. ¡Hola! ¿Quién te obliga?")
 	await E.wait(1.0)
 	await _decir("…Nadie. No hay capataz. No hay látigo. No hay nadie mirando.")
-	await _decir("Empujan solos. Más rápido que el de al lado. Por si acaso.")
-	await _decir("Ese de ahí casi no se ve. Empujó tanto que se gastó. Como Don Banco.")
+	await _decir("Antes eran tres. Automatizaron: ahora trabaja uno solo por los tres. Por si acaso.")
+	await _decir("Casi no se ve. Trabajó tanto que se gastó. Como Don Banco.")
 	await _decir("La máquina no necesita jefe. Le alcanza con que tengamos miedo de no alcanzar.")
 	await _decir("En la 202 anoté: «No aprendí para qué junto bruma».")
 	await _decir("…Ahora sí. Para que la máquina no pare. Y para que yo no pare.")
+	await _tocar_la_maquina()
 
 
 func _din_somos_nosotros() -> void:
@@ -402,11 +446,8 @@ func _la_palanca() -> void:
 	_clonc()
 	await E.wait(0.4)
 	# Arriba, la máquina se apaga: la misma animación, quieta y oscura.
-	await _mostrar_maquina_de_cerca()
-	if is_instance_valid(_maquina):
-		_maquina.stop()
-		_maquina.frame = 0
-		_maquina.modulate = Color(0.45, 0.4, 0.55)
+	await _mostrar_maquina_de_cerca(false)
+	_frenar_maquina(0.0)
 	await E.wait(1.0)
 	await _decir("…Se apagó.")
 	await _decir("Din no dice nada. Es la primera vez que no dice nada.")
@@ -654,32 +695,190 @@ func _fundir(nodo: CanvasItem, hasta: float) -> void:
 
 ## La máquina siempre se ve animada (la animación de 3 cuadros), nunca el fondo quieto.
 func _abrir_plano_maquina() -> void:
-	await _mostrar_maquina_de_cerca()
+	await _mostrar_maquina_de_cerca(true)
 
 
-## Primer plano de la máquina: la animación de 3 cuadros sobre negro.
-func _mostrar_maquina_de_cerca() -> void:
-	if not ResourceLoader.exists(RUTA_MAQUINA_ANIM):
-		return
+## El cuarto de la máquina: fondo como la 202 (violeta, gastado) y cada pieza animada aparte.
+## Una computadora la maneja; al lado, un solo fantasma que trabaja por tres.
+## con_nuna: Nuna entra por la puerta y mira la máquina desde adentro del cuarto.
+func _mostrar_maquina_de_cerca(con_nuna := true) -> void:
 	var capa := _plano_vacio()
-	var frames := AsepriteCargador.crear_desde_tira(RUTA_MAQUINA_ANIM, 161, 128, {"anda": [0, 2]}, 6.0)
-	if frames == null:
-		return
-	_maquina = AnimatedSprite2D.new()
-	_maquina.sprite_frames = frames
-	_maquina.centered = false
-	_maquina.position = Vector2(80, 14)
-	_maquina.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	capa.add_child(_maquina)
-	_maquina.play(&"anda")
+	var cuarto := Node2D.new()
+	cuarto.name = "Cuarto"
+	capa.add_child(cuarto)
+	if ResourceLoader.exists(RUTA_CUARTO_MAQUINA):
+		var fondo := Sprite2D.new()
+		fondo.centered = false
+		fondo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		fondo.texture = load(RUTA_CUARTO_MAQUINA)
+		cuarto.add_child(fondo)
+	_piezas.clear()
+	_cintas.clear()
+	var nombres := PIEZAS_MAQUINA.keys()
+	nombres.sort_custom(func(a, b): return PIEZAS_MAQUINA[a][2] < PIEZAS_MAQUINA[b][2])
+	for nombre in nombres:
+		var d: Array = PIEZAS_MAQUINA[nombre]
+		var ruta: String = DIR_PIEZAS % nombre
+		if not ResourceLoader.exists(ruta):
+			continue
+		var frames := AsepriteCargador.crear_desde_tira(ruta, d[3], d[4], {"anda": [0, d[5] - 1]}, d[6])
+		if frames == null:
+			continue
+		var pieza := AnimatedSprite2D.new()
+		pieza.name = nombre
+		pieza.sprite_frames = frames
+		pieza.centered = false
+		pieza.position = Vector2(d[0], d[1])
+		pieza.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cuarto.add_child(pieza)
+		pieza.play(&"anda")
+		_piezas[nombre] = pieza
+	# La puerta de entrada (la misma de las habitaciones), en la pared izquierda.
+	var puerta := AnimatedSprite2D.new()
+	puerta.name = "Puerta"
+	puerta.centered = false
+	puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	puerta.sprite_frames = AsepriteCargador.crear_desde_tira(PuertaAnimada.RUTA_TIRA, PuertaAnimada.FRAME_ANCHO,
+		PuertaAnimada.FRAME_ALTO, PuertaAnimada.ETIQUETAS, PuertaAnimada.FPS_BASE, PuertaAnimada.ANIMACIONES_SIN_LOOP)
+	puerta.position = Vector2(4, 22)  # mismo lugar que la puerta de las habitaciones
+	cuarto.add_child(puerta)
+	if puerta.sprite_frames != null:
+		puerta.play(&"abierta" if con_nuna else &"cerrada")
+	_piezas["puerta"] = puerta
+	# Frascos que entran por la cinta y velas que salen.
+	# Los frascos caen del caño al principio de la cinta y viajan hasta la máquina.
+	for i in FRASCOS.size():
+		_cinta_loop(cuarto, FRASCOS[i], Vector2(38, 96), Vector2(118, 96), 9, 12, 1, i * 1.8, 5.4, 12.0)
+	for i in 2:
+		_cinta_loop(cuarto, "vela", Vector2(212, 102), Vector2(250, 102), 5, 10, 2, i * 1.4, 2.8)
+	if con_nuna:
+		_nuna_cuarto = _sprite_nuna()
+		_nuna_cuarto.position = Vector2(4, 122)
+		_nuna_cuarto.visible = false
+		cuarto.add_child(_nuna_cuarto)
 	await _cambiar_plano(capa)
 
 
+## Un objeto que viaja por una cinta, se esconde al llegar y vuelve a empezar.
+func _cinta_loop(cuarto: Node2D, nombre: String, desde: Vector2, hasta: Vector2, ancho: int, alto: int, cuadros: int, retraso: float, duracion: float, caida := 0.0) -> void:
+	var ruta: String = DIR_PIEZAS % nombre
+	if not ResourceLoader.exists(ruta):
+		return
+	var cosa := AnimatedSprite2D.new()
+	cosa.sprite_frames = AsepriteCargador.crear_desde_tira(ruta, ancho, alto, {"anda": [0, cuadros - 1]}, 6.0)
+	cosa.centered = false
+	cosa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cosa.position = desde
+	cosa.visible = false
+	cuarto.add_child(cosa)
+	cosa.play(&"anda")
+	_piezas["viaje_%s_%d" % [nombre, cuarto.get_child_count()]] = cosa
+	# El tween es del propio objeto: si el plano se cierra, se borra con él (sin errores).
+	var arriba := desde - Vector2(0, caida)
+	var tw := cosa.create_tween().set_loops()
+	tw.tween_interval(retraso)
+	tw.tween_callback(func(): cosa.position = arriba; cosa.visible = true)
+	if caida > 0.0:
+		tw.tween_property(cosa, "position", desde, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_method(func(t: float): cosa.position = desde.lerp(hasta, t).round(), 0.0, 1.0, duracion)
+	tw.tween_callback(func(): cosa.visible = false)
+	tw.tween_interval(maxf(0.1, 5.4 - retraso))
+	_cintas.append(tw)
+
+
+## Nuna entra por la puerta, la puerta se cierra y se para frente a la máquina.
+func _entrar_al_cuarto() -> void:
+	if not is_instance_valid(_nuna_cuarto):
+		return
+	_nuna_cuarto.visible = true
+	_nuna_cuarto.flip_h = false
+	if _nuna_cuarto.sprite_frames != null and _nuna_cuarto.sprite_frames.has_animation(&"flota_derecha"):
+		_nuna_cuarto.play(&"flota_derecha")
+	var tw := create_tween()
+	tw.tween_property(_nuna_cuarto, "position", Vector2(84, 122), 1.6)
+	await tw.finished
+	if _nuna_cuarto.sprite_frames != null and _nuna_cuarto.sprite_frames.has_animation(&"flota_frente"):
+		_nuna_cuarto.play(&"flota_frente")
+	var puerta: AnimatedSprite2D = _piezas.get("puerta")
+	if is_instance_valid(puerta) and puerta.sprite_frames != null:
+		puerta.play(&"cierra")
+
+
+## Nuna quiere tocar la máquina: cada pieza dice NO AUTORIZADO. Con un intento alcanza.
+func _tocar_la_maquina() -> void:
+	G.gui.ui.establecer_guia("Tocá la máquina.")
+	_tocando_maquina = true
+	_toques_maquina = 0
+	G.unblock()
+	await _maquina_tocada
+	_tocando_maquina = false
+	G.block()
+	G.gui.ui.establecer_guia("")
+	await _decir("Ni tocarla puedo. Pero ella sí me toca a mí: cada susto pasó por acá.")
+
+
+func _pieza_maquina_en(punto: Vector2) -> String:
+	var nombres: Array = PIEZAS_MAQUINA.keys()
+	nombres.sort_custom(func(a, b): return PIEZAS_MAQUINA[a][2] > PIEZAS_MAQUINA[b][2])
+	for nombre in nombres:
+		if not _piezas.has(nombre):
+			continue
+		var pieza: AnimatedSprite2D = _piezas[nombre]
+		var tex := pieza.sprite_frames.get_frame_texture(&"anda", pieza.frame)
+		if tex == null:
+			continue
+		var local := Vector2i(punto - pieza.position)
+		var img := tex.get_image()
+		if Rect2i(Vector2i.ZERO, img.get_size()).has_point(local) and img.get_pixelv(local).a > 0.0:
+			return nombre
+	return ""
+
+
+func _tocar_pieza(nombre: String) -> void:
+	_ocupada_maquina = true
+	G.block()
+	var pieza: AnimatedSprite2D = _piezas[nombre]
+	if is_instance_valid(_nuna_cuarto):
+		var destino_x := clampf(pieza.position.x + PIEZAS_MAQUINA[nombre][3] / 2.0 - 12.0, 30.0, 270.0)
+		_nuna_cuarto.flip_h = destino_x < _nuna_cuarto.position.x
+		if _nuna_cuarto.sprite_frames.has_animation(&"flota_derecha"):
+			_nuna_cuarto.play(&"flota_derecha")
+		var tw := create_tween()
+		tw.tween_property(_nuna_cuarto, "position:x", destino_x, absf(destino_x - _nuna_cuarto.position.x) / 50.0 + 0.1)
+		await tw.finished
+		_nuna_cuarto.flip_h = false
+		_nuna_cuarto.play(&"flota_frente")
+	if nombre == "fantasma":
+		await _decir("¡Hola! …No me escucha. Está trabajando por tres.")
+	else:
+		var x0 := pieza.position.x
+		var sacudida := create_tween()
+		for dx in [1.0, -1.0, 1.0, -1.0, 0.0]:
+			sacudida.tween_property(pieza, "position:x", x0 + dx, 0.06)
+		await G.gui.ui.mostrar_certificacion("NO AUTORIZADO.", PIEZAS_MAQUINA[nombre][7])
+		_toques_maquina += 1
+	G.unblock()
+	_ocupada_maquina = false
+	if _toques_maquina > 0:
+		_maquina_tocada.emit()
+
+
 func _frenar_maquina(velocidad: float) -> void:
+	for nombre in _piezas:
+		var pieza: AnimatedSprite2D = _piezas[nombre]
+		if not is_instance_valid(pieza) or nombre == "puerta":
+			continue
+		pieza.speed_scale = velocidad
+		if velocidad <= 0.2:
+			pieza.modulate = Color(0.8, 0.75, 0.85) if velocidad > 0.0 else Color(0.45, 0.4, 0.55)
+	for tw in _cintas:
+		if tw.is_valid():
+			if velocidad <= 0.0:
+				tw.pause()
+			else:
+				tw.set_speed_scale(velocidad)
 	if is_instance_valid(_maquina):
 		_maquina.speed_scale = velocidad
-		if velocidad <= 0.2:
-			_maquina.modulate = Color(0.8, 0.75, 0.85)
 
 
 func _plano_vacio() -> CanvasLayer:

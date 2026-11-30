@@ -27,55 +27,55 @@ centered = false
 
 [node name="Lampara" type="Sprite2D" parent="Muebles" unique_id=583744193]
 texture_filter = 1
-position = Vector2(144, 6)
+position = Vector2(142, 6)
 texture = ExtResource("m0")
 centered = false
 
 [node name="Silla" type="Sprite2D" parent="Muebles" unique_id=856299865]
 texture_filter = 1
-position = Vector2(142, 74)
+position = Vector2(144, 76)
 texture = ExtResource("m1")
 centered = false
 
 [node name="ArchivadorIzq" type="Sprite2D" parent="Muebles" unique_id=790877081]
 texture_filter = 1
-position = Vector2(49, 61)
+position = Vector2(50, 61)
 texture = ExtResource("m2")
 centered = false
 
 [node name="ArchivadorDer" type="Sprite2D" parent="Muebles" unique_id=493345400]
 texture_filter = 1
-position = Vector2(227, 60)
+position = Vector2(225, 61)
 texture = ExtResource("m3")
 centered = false
 
 [node name="Escritorio" type="Sprite2D" parent="Muebles" unique_id=1700575873]
 texture_filter = 1
-position = Vector2(94, 97)
+position = Vector2(97, 99)
 texture = ExtResource("m4")
 centered = false
 
 [node name="PapelesArchivoIzq" type="Sprite2D" parent="Muebles" unique_id=1556137102]
 texture_filter = 1
-position = Vector2(55, 55)
+position = Vector2(56, 55)
 texture = ExtResource("m5")
 centered = false
 
 [node name="PapelesArchivoDer" type="Sprite2D" parent="Muebles" unique_id=151562606]
 texture_filter = 1
-position = Vector2(234, 51)
+position = Vector2(235, 51)
 texture = ExtResource("m6")
 centered = false
 
 [node name="PapelesEscritorioIzq" type="Sprite2D" parent="Muebles" unique_id=1726763049]
 texture_filter = 1
-position = Vector2(111, 89)
+position = Vector2(113, 90)
 texture = ExtResource("m7")
 centered = false
 
 [node name="PapelesEscritorioDer" type="Sprite2D" parent="Muebles" unique_id=2122122460]
 texture_filter = 1
-position = Vector2(191, 91)
+position = Vector2(193, 92)
 texture = ExtResource("m8")
 centered = false
 
@@ -91,6 +91,17 @@ es_prueba = false
 puede_agarrar = false
 color = Color(0.7, 0.7, 0.7, 1)
 distancia_uso = -16.0
+
+[node name="PuertaMaquina" parent="Props" instance=ExtResource("3")]
+position = Vector2(304, 152)
+scale = Vector2(-1, 1)
+script_name = "PuertaMaquina"
+textura = null
+frase_perturbar = ""
+es_prueba = false
+puede_agarrar = false
+color = Color(0.7, 0.7, 0.7, 1)
+distancia_uso = 16.0
 
 [node name="Hotspots" type="Node2D" parent="." unique_id=1301969719]
 
@@ -114,6 +125,6 @@ position = Vector2(74, 140)
 position = Vector2(160, 142)
 
 [node name="PuertaMaquina" type="Marker2D" parent="Markers" unique_id=1775174261]
-position = Vector2(270, 140)
+position = Vector2(286, 140)
 
 [node name="Characters" type="Node2D" parent="." unique_id=1031408960]

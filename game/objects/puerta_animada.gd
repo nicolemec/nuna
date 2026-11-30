@@ -59,8 +59,21 @@ func mostrar_cerrada() -> void:
 	_mostrar_estado(ANIM_CERRADA)
 
 
+## Queda quieta a medio abrir (cuadro de la animación "abre": 0 = apenas, 4 = casi abierta).
+func mostrar_entreabierta(cuadro: int = 2) -> void:
+	_mostrar_estado(ANIM_ABRE)
+	_anim_sprite.pause()
+	_anim_sprite.frame = cuadro
+
+
 func abrir() -> void:
 	if not _preparar_animacion_finita(ANIM_ABRE):
+		mostrar_abierta()
+		return
+	# Si estaba entreabierta, sigue abriéndose desde ahí (no vuelve a cerrarse primero).
+	if _anim_sprite.animation == ANIM_ABRE and not _anim_sprite.is_playing():
+		_anim_sprite.play(ANIM_ABRE)
+		await _anim_sprite.animation_finished
 		mostrar_abierta()
 		return
 	_anim_sprite.stop()
