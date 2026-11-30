@@ -9,7 +9,10 @@ const CONFETTI_PNG := "res://arte/objetos/confetti.png"
 const CONFETTI_JSON := "res://arte/objetos/confetti.json"
 const RUTA_FUENTE := "res://arte/fuentes/monogram-extended.ttf"
 ## Textos de la ceremonia (se pueden cambiar acá).
-const TITULO := "¡FELICITACIONES!"
+## La toma tiene que decir "graduación" sin dudas: encabezado del acto y título.
+## (El cartel del final es otro: ver room_gerencia.gd, _cartel_final.)
+const ENCABEZADO := "ACTO DE GRADUACIÓN - PROMOCIÓN 2026"
+const TITULO := "¡TE RECIBISTE!"
 const FRASE := "Tu descanso eterno comienza ahora.*"
 const LETRA_CHICA := "*Sujeto a cumplimiento de cuota."
 const COLOR_TITULO := Color8(251, 242, 54)
@@ -48,17 +51,21 @@ func _on_room_transition_finished() -> void:
 	_carteles.layer = 5
 	add_child(_carteles)
 	await E.wait(0.6)
-	var titulo := await _cartel(TITULO, 14, 32, COLOR_TITULO)
+	var encabezado := await _cartel(ENCABEZADO, 4, 16, COLOR_LETRA_CHICA)
+	var titulo := await _cartel(TITULO, 18, 32, COLOR_TITULO)
 	await E.wait(0.5)
-	var frase := await _cartel(FRASE, 44, 16, COLOR_FRASE)
+	var frase := await _cartel(FRASE, 48, 16, COLOR_FRASE)
 	await E.wait(0.3)
 	_tirar_confetti()
 	await C.player.mini_salto()
 	await C.player.celebrar()
+	await _decir("¡Me recibí! ¡Años de cursada y por fin: a descansar para siempre!")
 	# Y la advertencia, en letra chica.
-	var letra_chica := await _cartel(LETRA_CHICA, 60, 16, COLOR_LETRA_CHICA)
-	await E.wait(1.4)
-	for cartel: Label in [titulo, frase, letra_chica]:
+	var letra_chica := await _cartel(LETRA_CHICA, 64, 16, COLOR_LETRA_CHICA)
+	await E.wait(0.8)
+	await _decir("…¿Cuota? ¿Qué cuota? Nadie dijo nada de cuota en la cursada.")
+	await E.wait(0.6)
+	for cartel: Label in [encabezado, titulo, frase, letra_chica]:
 		_fundir(cartel, 0.0)
 	await E.wait(0.5)
 	state.celebracion_vista = true

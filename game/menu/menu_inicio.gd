@@ -36,6 +36,12 @@ const CREDITOS_SEGUNDOS := 3.5
 static var _creditos_vistos := false
 var _placa: ColorRect
 var _saltar_placa := false
+## Sonido también desde el menú: el mismo parlante y los mismos niveles que el HUD del juego
+## (se guardan en el mismo archivo, así lo que elijas acá vale adentro del juego).
+var _boton_sonido: TextureRect
+var _panel_sonido: ColorRect
+var _nivel_musica := InterfazUI.NIVEL_MUSICA_INICIAL
+var _nivel_voces := InterfazUI.NIVEL_VOCES_INICIAL
 
 
 func _ready() -> void:
@@ -83,6 +89,8 @@ func _ready() -> void:
 	if not OS.has_feature("web"):
 		_crear_boton("Salir", botones, func (): get_tree().quit())
 
+	_crear_boton_sonido()
+
 	mensaje = Label.new()
 	mensaje.position = Vector2(8, 164)
 	mensaje.size = Vector2(304, 16)
@@ -128,6 +136,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_panel_sonido) and event.is_action_pressed("ui_cancel"):
+		_cerrar_sonido()
+		get_viewport().set_input_as_handled()
+		return
 	if not is_instance_valid(_placa) or not event.is_pressed():
 		return
 	if event is InputEventMouseButton or event is InputEventKey:
@@ -310,3 +322,141 @@ func _error_carga(texto: String) -> void:
 	_ocultar_hud()
 	_set_ocupado(false)
 	jugar.grab_focus()
+
+
+# ---------- Sonido (el mismo parlante del HUD) ----------
+
+func _crear_boton_sonido() -> void:
+	_boton_sonido = TextureRect.new()
+	_boton_sonido.texture = InterfazUI.crear_parlante()
+	_boton_sonido.position = Vector2(302, 6)
+	_boton_sonido.size = Vector2(12, 12)
+	_boton_sonido.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_boton_sonido.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_boton_sonido.modulate = COLOR_GRIS
+	_boton_sonido.tooltip_text = "Sonido"
+	_boton_sonido.mouse_filter = Control.MOUSE_FILTER_STOP
+	_boton_sonido.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_boton_sonido.mouse_entered.connect(func (): _boton_sonido.modulate = COLOR_CLARO)
+	_boton_sonido.mouse_exited.connect(func (): _boton_sonido.modulate = COLOR_GRIS)
+	_boton_sonido.gui_input.connect(func (event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_abrir_sonido()
+	)
+	_lienzo.add_child(_boton_sonido)
+	_leer_sonido()
+
+
+func _leer_sonido() -> void:
+	var cfg := ConfigFile.new()
+	var maximo: int = InterfazUI.NIVELES_DB.size() - 1
+	if cfg.load(InterfazUI.RUTA_SONIDO) == OK:
+		_nivel_musica = clampi(int(cfg.get_value("volumen", "musica", _nivel_musica)), 0, maximo)
+		_nivel_voces = clampi(int(cfg.get_value("volumen", "voces", _nivel_voces)), 0, maximo)
+
+
+func _aplicar_sonido() -> void:
+	var musica := AudioServer.get_bus_index(Musica.bus_retro())
+	if musica >= 0:
+		AudioServer.set_bus_volume_db(musica, InterfazUI.NIVELES_DB[_nivel_musica])
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(InterfazUI.bus_voces()), InterfazUI.NIVELES_DB[_nivel_voces])
+	var cfg := ConfigFile.new()
+	cfg.set_value("volumen", "musica", _nivel_musica)
+	cfg.set_value("volumen", "voces", _nivel_voces)
+	cfg.save(InterfazUI.RUTA_SONIDO)
+	# Si el HUD del juego ya existe (escondido detrás del menú), que se entere del cambio.
+	if is_instance_valid(G.gui) and G.gui.get("ui") != null and G.gui.ui.has_method("_cargar_sonido"):
+		G.gui.ui._cargar_sonido()
+
+
+func _abrir_sonido() -> void:
+	if is_instance_valid(_panel_sonido):
+		_cerrar_sonido()
+		return
+	_leer_sonido()
+	_panel_sonido = ColorRect.new()
+	_panel_sonido.color = Color(0, 0, 0, 0.6)
+	_panel_sonido.size = Vector2(320, 180)
+	_panel_sonido.mouse_filter = Control.MOUSE_FILTER_STOP
+	_lienzo.add_child(_panel_sonido)
+	_llenar_sonido()
+
+
+func _cerrar_sonido() -> void:
+	if is_instance_valid(_panel_sonido):
+		_panel_sonido.queue_free()
+		_panel_sonido = null
+	if is_instance_valid(jugar) and not jugar.disabled:
+		jugar.grab_focus()
+
+
+func _llenar_sonido() -> void:
+	for hijo in _panel_sonido.get_children():
+		hijo.queue_free()
+	var marco := PanelContainer.new()
+	var estilo := _caja(COLOR_OSCURO, COLOR_CLARO)
+	estilo.set_content_margin_all(6)
+	marco.add_theme_stylebox_override("panel", estilo)
+	marco.position = Vector2(70, 50)
+	marco.custom_minimum_size = Vector2(180, 78)
+	_panel_sonido.add_child(marco)
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 4)
+	marco.add_child(caja)
+	var titulo := Label.new()
+	titulo.text = "Sonido"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_color_override("font_color", COLOR_CLARO)
+	caja.add_child(titulo)
+	caja.add_child(_fila_volumen("Música", _nivel_musica, func (n: int): _nivel_musica = n))
+	caja.add_child(_fila_volumen("Voces", _nivel_voces, func (n: int): _nivel_voces = n))
+	var cerrar := Button.new()
+	cerrar.text = "Cerrar"
+	cerrar.custom_minimum_size = Vector2(68, 16)
+	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cerrar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	cerrar.pressed.connect(_cerrar_sonido)
+	caja.add_child(cerrar)
+	cerrar.grab_focus.call_deferred()
+
+
+func _fila_volumen(titulo: String, nivel: int, guardar: Callable) -> HBoxContainer:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 4)
+	var etiqueta := Label.new()
+	etiqueta.text = titulo
+	etiqueta.custom_minimum_size = Vector2(52, 0)
+	etiqueta.add_theme_color_override("font_color", COLOR_GRIS)
+	fila.add_child(etiqueta)
+	var maximo: int = InterfazUI.NIVELES_DB.size() - 1
+	fila.add_child(_boton_chico("-", func ():
+		guardar.call(maxi(nivel - 1, 0))
+		_aplicar_sonido()
+		_llenar_sonido()
+	))
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 1)
+	barra.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in range(1, maximo + 1):
+		var cuadro := ColorRect.new()
+		cuadro.custom_minimum_size = Vector2(7, 8)
+		cuadro.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cuadro.color = COLOR_CLARO if i <= nivel else COLOR_AZUL
+		cuadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		barra.add_child(cuadro)
+	fila.add_child(barra)
+	fila.add_child(_boton_chico("+", func ():
+		guardar.call(mini(nivel + 1, maximo))
+		_aplicar_sonido()
+		_llenar_sonido()
+	))
+	return fila
+
+
+func _boton_chico(texto: String, accion: Callable) -> Button:
+	var boton := Button.new()
+	boton.text = texto
+	boton.custom_minimum_size = Vector2(16, 14)
+	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	boton.pressed.connect(accion)
+	return boton

@@ -7,22 +7,22 @@ signal accion_elegida(verbo: StringName)
 signal _clic_en_tapa
 
 const CASILLEROS: int = 3  # + el cuaderno = 4 casilleros a la vista
-## El inventario va un poco más a la derecha; a su izquierda, el engranaje del sonido.
-const POS_INVENTARIO := Vector2(20.0, 18.0)
-const POS_ENGRANAJE := Vector2(5.0, 18.0)
-## Engranaje de 11x11 dibujado pixel a pixel (# = claro, . = transparente).
-const DIBUJO_ENGRANAJE := [
-	"....###....",
-	".#..###..#.",
-	".#########.",
-	"..#######..",
-	".###...###.",
-	"####...####",
-	".###...###.",
-	"..#######..",
-	".#########.",
-	".#..###..#.",
-	"....###....",
+## Inventario más a la derecha (con la palabra centrada encima); a la izquierda, el parlante del sonido.
+const POS_INVENTARIO := Vector2(46.0, 18.0)
+const POS_ENGRANAJE := Vector2(5.0, 18.0)  # (ahora es un parlante: solo se configura el sonido)
+## Parlante de 11x11 dibujado pixel a pixel (# = claro, . = transparente).
+const DIBUJO_PARLANTE := [
+	"....#......",
+	"...##....#.",
+	"..###..#..#",
+	"#####...#.#",
+	"#####.#.#.#",
+	"#####.#.#.#",
+	"#####.#.#.#",
+	"#####...#.#",
+	"..###..#..#",
+	"...##....#.",
+	"....#......",
 ]
 const COLOR_CASILLERO := Color(0.12, 0.12, 0.14)
 const COLOR_SELLO_VACIO := Color(0.30, 0.30, 0.34)
@@ -362,9 +362,9 @@ func _crear_hud_superior() -> void:
 	var etiqueta_inventario := _crear_label("INVENTARIO", Ajustes.UI_HUD_FUENTE)
 	etiqueta_inventario.position = Vector2(POS_INVENTARIO.x, Ajustes.UI_HUD_INVENTARIO_ETIQUETA_POS.y)
 	etiqueta_inventario.size = Ajustes.UI_HUD_INVENTARIO_ETIQUETA_TAMANO
-	etiqueta_inventario.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# La palabra INVENTARIO también abre el inventario.
-	etiqueta_inventario.size.x = 46.0
+	# Centrada sobre los cuatro casilleros. La palabra INVENTARIO también abre el inventario.
+	etiqueta_inventario.size.x = _ancho_inventario()
+	etiqueta_inventario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta_inventario.mouse_filter = Control.MOUSE_FILTER_STOP
 	etiqueta_inventario.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	etiqueta_inventario.gui_input.connect(func (event: InputEvent):
@@ -375,9 +375,9 @@ func _crear_hud_superior() -> void:
 	etiqueta_inventario.mouse_exited.connect(_poner_hover.bind(""))
 	hud.add_child(etiqueta_inventario)
 
-	# Botón de volumen: un engranaje a la izquierda del inventario.
+	# Botón de volumen: un parlante a la izquierda del inventario.
 	var boton_sonido := TextureRect.new()
-	boton_sonido.texture = _crear_engranaje()
+	boton_sonido.texture = crear_parlante()
 	boton_sonido.position = POS_ENGRANAJE
 	boton_sonido.size = Vector2(12.0, 12.0)
 	boton_sonido.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -402,7 +402,7 @@ func _crear_hud_superior() -> void:
 	var etiqueta_sellos := _crear_label("SELLOS", Ajustes.UI_HUD_FUENTE)
 	etiqueta_sellos.position = Ajustes.UI_HUD_SELLOS_ETIQUETA_POS
 	etiqueta_sellos.size = Ajustes.UI_HUD_SELLOS_ETIQUETA_TAMANO
-	etiqueta_sellos.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta_sellos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(etiqueta_sellos)
 
 	var casilleros_sellos := HBoxContainer.new()
@@ -444,7 +444,7 @@ func _crear_hud_superior() -> void:
 	var etiqueta_bruma := _crear_label("BRUMA", Ajustes.UI_HUD_FUENTE)
 	etiqueta_bruma.position = Ajustes.UI_HUD_BRUMA_ETIQUETA_POS
 	etiqueta_bruma.size = Ajustes.UI_HUD_BRUMA_ETIQUETA_TAMANO
-	etiqueta_bruma.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta_bruma.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # a la izquierda de su barra, sin meterse abajo
 	hud.add_child(etiqueta_bruma)
 	_etiqueta_bruma = etiqueta_bruma
 	_bruma = ProgressBar.new()
@@ -469,7 +469,7 @@ func _crear_hud_superior() -> void:
 	var etiqueta_miedo := _crear_label("MIEDO", Ajustes.UI_HUD_FUENTE)
 	etiqueta_miedo.position = Ajustes.UI_HUD_MIEDO_ETIQUETA_POS
 	etiqueta_miedo.size = Ajustes.UI_HUD_MIEDO_ETIQUETA_TAMANO
-	etiqueta_miedo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta_miedo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # a la izquierda de su barra, sin meterse abajo
 	hud.add_child(etiqueta_miedo)
 	_vela = ProgressBar.new()
 	_vela.min_value = 0
@@ -506,7 +506,7 @@ func _crear_consola_inferior() -> void:
 		Ajustes.UI_CONSOLA_EXPANDIDA_TAMANO.x,
 		Ajustes.UI_CONSOLA_BORDE_SUPERIOR_ALTO
 	)
-	borde_superior.color = Color(0.28, 0.28, 0.32)
+	borde_superior.color = COLOR_CONSOLA  # negro, igual que la consola (antes era una línea gris)
 	borde_superior.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_consola.add_child(borde_superior)
 
@@ -609,8 +609,7 @@ func _crear_estilo_boton(fondo: Color) -> StyleBoxFlat:
 func _crear_inventario() -> HBoxContainer:
 	var caja := HBoxContainer.new()
 	caja.add_theme_constant_override("separation", Ajustes.UI_HUD_CASILLERO_SEPARACION)
-	var ancho := (CASILLEROS + 1) * Ajustes.UI_HUD_CASILLERO_TAMANO.x + CASILLEROS * Ajustes.UI_HUD_CASILLERO_SEPARACION
-	caja.custom_minimum_size = Vector2(ancho, Ajustes.UI_HUD_INVENTARIO_TAMANO.y)
+	caja.custom_minimum_size = Vector2(_ancho_inventario(), Ajustes.UI_HUD_INVENTARIO_TAMANO.y)
 	caja.size = caja.custom_minimum_size
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aplicar_fuente(caja, _fuente_hud)
@@ -667,11 +666,17 @@ func _crear_inventario() -> HBoxContainer:
 	return caja
 
 
-func _crear_engranaje() -> ImageTexture:
+## Ancho de los cuatro casilleros del inventario (cuaderno + 3), con su separación.
+func _ancho_inventario() -> float:
+	return (CASILLEROS + 1) * Ajustes.UI_HUD_CASILLERO_TAMANO.x + CASILLEROS * Ajustes.UI_HUD_CASILLERO_SEPARACION
+
+
+## El parlante del botón de sonido. Es estático: el menú de inicio usa el mismo dibujo.
+static func crear_parlante() -> ImageTexture:
 	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for y in DIBUJO_ENGRANAJE.size():
-		var fila: String = DIBUJO_ENGRANAJE[y]
+	for y in DIBUJO_PARLANTE.size():
+		var fila: String = DIBUJO_PARLANTE[y]
 		for x in fila.length():
 			if fila[x] == "#":
 				img.set_pixel(x, y, Color.WHITE)

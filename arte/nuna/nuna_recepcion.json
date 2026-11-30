@@ -1,0 +1,171 @@
+{
+ "frames": {
+  "nuna_recepcion 0.aseprite": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 500
+  },
+  "nuna_recepcion 1.aseprite": {
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 500
+  },
+  "nuna_recepcion 2.aseprite": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 160
+  },
+  "nuna_recepcion 3.aseprite": {
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 160
+  },
+  "nuna_recepcion 4.aseprite": {
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 600
+  },
+  "nuna_recepcion 5.aseprite": {
+   "frame": {
+    "x": 200,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 60
+   },
+   "duration": 700
+  }
+ },
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "image": "nuna_recepcion.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 240,
+   "h": 60
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "neutral",
+    "from": 0,
+    "to": 1,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "habla",
+    "from": 2,
+    "to": 3,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "suspira",
+    "from": 4,
+    "to": 5,
+    "direction": "forward",
+    "color": "#000000ff"
+   }
+  ],
+  "layers": [
+   {
+    "name": "dibujo",
+    "opacity": 255,
+    "blendMode": "normal"
+   }
+  ],
+  "slices": []
+ }
+}

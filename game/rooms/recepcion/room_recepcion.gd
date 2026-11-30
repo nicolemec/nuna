@@ -35,6 +35,8 @@ const ESCENA_202 := "res://game/rooms/habitacion_202/room_habitacion_202.tscn"
 const SALA_303 := "Habitacion303"
 const ESCENA_303 := "res://game/rooms/habitacion_303/room_habitacion_303.tscn"
 const ESTADO_303 := "res://game/rooms/habitacion_303/room_habitacion_303.tres"
+## El final: después de la cinemática 4 Nuna sube a la Gerencia.
+const SALA_GERENCIA := "Gerencia"
 ## Cinemática 3: si existen estas tomas se muestran; si no, el texto va en la tarjeta de la consola.
 ## En la 202 Nuna aprende a POSEER (beta): el certificado de la cinemática 3 es el de Posesión.
 const TOMA_CERTIFICADO_POSESION := "res://arte/tomas/toma_certificado_posesion.png"
@@ -68,6 +70,7 @@ var _cartel_303: Sprite2D
 var _capa_saltar_escena: CanvasLayer
 var _saltando_escena := false
 var _descuento_hecho := false
+var _en_c4 := false
 
 var state: Data = load("res://game/rooms/recepcion/room_recepcion.tres")
 
@@ -82,7 +85,8 @@ func _on_room_entered() -> void:
 		C.player.position = $Markers/Escalera.position  # baja por la escalera
 	else:
 		C.player.position = $Markers/Entrada.position
-	if _vuelve_de_la_202() or state.cinematica_3:
+	# Después de la 303 la silla del fantasma de la calle queda vacía.
+	if (_vuelve_de_la_202() or state.cinematica_3) and not _vuelve_de_la_303() and not state.cinematica_4:
 		_poner_fantasma(0.15 if state.cinematica_3 else 0.45)
 	C.player.show()  # la 101 la escondió al cruzar la puerta
 	if _vuelve_de_la_101():
@@ -108,6 +112,8 @@ func _on_room_entered() -> void:
 	_cartel_303 = _crear_cartel_303()
 	if _cartel_303 != null:
 		_cartel_303.visible = state.cinematica_3
+	if state.cinematica_3:
+		_zona_escalera_a_303()
 	# La llave 101 está afuera del llavero entre la intro y la vuelta de la 101.
 	$LlaveroSinLlave.visible = state.paso == Paso.TERMINADO and not state.cinematica_2
 	$Llave101.hide()
@@ -118,6 +124,8 @@ func _on_room_entered() -> void:
 
 
 func _on_room_transition_finished() -> void:
+	# Por las dudas: después de la 101 Nuna nunca vuelve con el birrete de la graduación.
+	C.player.poner_birrete(nuna_con_birrete)
 	if _vuelve_de_la_101():
 		_crear_boton_saltar_escena()
 		await _cinematica_2()
@@ -127,7 +135,8 @@ func _on_room_transition_finished() -> void:
 		await _cinematica_3()
 		return
 	if _vuelve_de_la_303():
-		await _caida_de_la_gerencia()
+		_crear_boton_saltar_escena()
+		await _cinematica_4()
 		return
 	if state.cinematica_2:
 		_actualizar_guia()
@@ -157,7 +166,7 @@ func _texto_guia() -> String:
 			return "Subí a la 202: hacé clic en el cartel."
 	if state.cinematica_3:
 		if _303_terminada():
-			return "Turno 3 cumplido. Cinemática 4 y Gerencia: en obra."
+			return "Presentate en Gerencia: hacé clic en el cartel de la escalera."
 		if ResourceLoader.exists(ESCENA_303):
 			return "Subí a la 303: hacé clic en el cartel de la escalera."
 		return "Fin del turno 2. La 303 todavía está en obra."
@@ -189,7 +198,9 @@ func _resolver_accion(obj: ObjetoInteractivo, verbo: StringName) -> void:
 		&"llavero":
 			await _c2_colgar_llave()
 		&"cartel_202":
-			if state.cinematica_3:
+			if state.cinematica_4:
+				await _subir_a_la_gerencia()
+			elif state.cinematica_3:
 				await _subir_a_la_303()
 			else:
 				await _c2_escalera()
@@ -271,7 +282,8 @@ func _firmar_contrato() -> void:
 	await _viejo("Nuna. Aprendiz. Anotado.")
 	await _viejo("Y esta es la cuota de hoy.")
 	await _decir("¿Velas?")
-	await _viejo("Una por habitación: tres habitaciones, tres velas. Se encienden con el miedo de los huéspedes.")
+	await _viejo("Una por habitación: tres habitaciones, tres velas.")
+	await _viejo("Se encienden con el miedo de los huéspedes.")
 	await _decir("¡Qué lindas! ¿Y qué se quema?")
 	await _viejo("Tu tiempo. Cada susto te cuesta un rato de eternidad.")
 	await _decir("¡Pero si tengo toda la eternidad!")
@@ -309,7 +321,8 @@ func _charla_trabajo() -> void:
 	await _viejo("Los mirás, los agarrás, los perturbás... Lo de siempre.")
 	await _decir("¿Y las herramientas? ¿Me dan cadenas? ¿Una sábana?")
 	await _viejo("La empresa no da insumos.")
-	await _viejo("Lo que encuentres en una habitación, guardalo. Capaz te sirve para asustar en otra.")
+	await _viejo("Lo que encuentres en una habitación, guardalo.")
+	await _viejo("Capaz te sirve para asustar en otra.")
 	await _decir("¡Reciclaje fantasma!")
 	await _viejo("Se llama arreglarse con lo que hay.")
 	await _decir("¿Y volar? ¿Atravesar paredes?")
@@ -380,7 +393,8 @@ func _entregar_cuaderno_y_llave() -> void:
 	await _decir("¡Mi primer cuaderno!")
 	await _viejo("Cada susto bien hecho, un sello.")
 	await _viejo("Con sellos subís de nivel.")
-	await _viejo("Primero perturbás. Después te metés adentro de las cosas. Y al final, si llegás, te ven.")
+	await _viejo("Primero perturbás. Después te metés adentro de las cosas.")
+	await _viejo("Y al final, si llegás, te ven.")
 	await _decir("¿Me ven? ¿Los vivos?")
 	await _viejo("Si te dejan.")
 	await toma.esperar_clic(ZONA_TERROR, "Hacé clic en el nivel más alto.")
@@ -561,13 +575,11 @@ func _sacar_vela() -> void:
 	llama.autostart = true
 	llama.timeout.connect(func (): _vela_corta.frame = 1 - _vela_corta.frame)
 	_vela_corta.add_child(llama)
-	# Un destellito al aparecer (cuadro a cuadro).
+	# Un temblorcito al aparecer (cuadro a cuadro, de a 1 píxel: sin cambiar colores).
 	var tw := create_tween()
-	for i in 2:
-		tw.tween_callback(func(): _vela_corta.modulate = Color(2.0, 2.0, 2.0))
-		tw.tween_interval(0.08)
-		tw.tween_callback(func(): _vela_corta.modulate = Color.WHITE)
-		tw.tween_interval(0.08)
+	for x in [1.0, -1.0, 1.0, -1.0, 0.0]:
+		tw.tween_callback(func(): _vela_corta.offset.x = x)
+		tw.tween_interval(0.06)
 
 
 ## La vela corta va de la mano de Nuna al mostrador.
@@ -970,10 +982,12 @@ func _cinematica_3() -> void:
 	_atenuar_fantasma(0.15)
 	await _decir("No contesta. Casi no se lo ve.")
 	await E.wait(0.6)
-	await G.gui.ui.mostrar_certificacion("Llevo dos velas trabajando. Aprendí a poseer y que Bruno trabaja para el jefe de su jefe.", "(A la compu la pueden cambiar. No aprendí: para qué junto bruma.)")
+	await G.gui.ui.mostrar_certificacion("Llevo dos velas trabajando. Aprendí a poseer.", "(Y que Bruno trabaja para el jefe de su jefe.)")
+	await G.gui.ui.mostrar_certificacion("A la compu la pueden cambiar.", "(No aprendí: para qué junto bruma.)")
 	state.cinematica_3 = true
 	_quitar_boton_saltar_escena()
 	ocupado = false
+	_zona_escalera_a_303()
 	if _puede_subir_a_la_303():
 		_habilitar($Props/Cartel202)
 	_actualizar_guia()
@@ -1112,20 +1126,71 @@ func _subir_a_la_303() -> void:
 	_ir_a(SALA_303)
 
 
+# ---------- Cinemática 4: la silla vacía y el ascenso ----------
 ## Nuna vio la máquina unos segundos y un engranaje la escupió hasta la recepción.
-## Placeholder hasta que exista la cinemática 4 (la arma Lore).
-func _caida_de_la_gerencia() -> void:
+
+func _cinematica_4() -> void:
+	_en_c4 = true
 	var e := _estado_303()
 	if e != null:
 		e.set("cayo_en_recepcion", true)
 	ocupado = true
+	_actualizar_guia()
 	C.player.show()
 	await C.player.mini_salto()
 	await _decir("¡Auch! …Me escupió un engranaje.")
-	await _decir("…¿Qué era esa cosa?")
-	await _decir("(Acá empieza la cinemática 4.)")
-	ocupado = false
-	_actualizar_guia()
+	await _decir("¿Qué era esa cosa? Tenía frascos. Y velas. Y fantasmas empujando.")
+	await _decir("Parecía una fábrica. Una fábrica de… ¿de qué?")
+	# La silla vacía: Nuna le pone nombre al que ya no está, para que no se pierda.
+	await C.player.walk(Vector2(POS_FANTASMA.x - 10, 146))
+	C.player.mirar_a(POS_FANTASMA + Vector2(15, 15))
+	await _decir("Acá trabajaba el fantasma del banco.")
+	await E.wait(0.8)
+	await _decir("…Ya no está. Ni transparente.")
+	await _decir("Nunca me dijo su nombre. Le pongo uno yo, para que no se pierda.")
+	await _decir("Don Banco. Porque lo conocí en un banco.")
+	Globals.anotar("Don Banco. Trabajaba en la recepción. Ya no está. Lo anoto para que no se pierda.")
+	await G.gui.ui.mostrar_certificacion("Don Banco.", "(Anotado en el cuaderno. Para que alguien se acuerde.)")
+	# El viejo llega solo: hoy no hace falta el timbre.
+	await C.player.walk($Markers/Mostrador.position)
+	C.player.volver_a_reposo_frontal()
+	await _llega_el_viejo()
+	await _decir("El viejo está mirando un retrato. Fantasmas jóvenes, con birrete.")
+	await _decir("Uno se le parece un poquito.")
+	await _decir("¡Ya tengo todas las certificaciones!")
+	await _viejo("Felicitaciones. Ahora sos profesional del espanto.")
+	await _decir("¿Y ahora puedo descansar?")
+	await _viejo("Ahora podés empezar a pensar en ascender.")
+	await _decir("¿Ascender? ¿Más arriba que la 303?")
+	await _viejo("Supervisar habitaciones. Evaluar a los nuevos.")
+	await _decir("¿Y asustar?")
+	await _viejo("Eso lo hacen los demás.")
+	await _decir("Pero… ¡si yo quería asustar!")
+	await E.wait(1.2)  # el viejo no contesta
+	await _din("Nuna, tu perfil fue seleccionado. ♥")
+	await _din("Te toca la Evaluación de Desempeño Ectoplasmático. ♥")
+	await _din("Presentate en Gerencia. Esta vez por la escalera, como todos. ♥")
+	await _decir("¡Ya fui! Me escupieron.")
+	await _din("¡Gracias por tu respuesta! ♥")
+	await _viejo("¿Cuántas velas llevás, pibe?")
+	await _decir("Mmm… no sé. Dejé de contarlas.")
+	await _viejo("Yo también.")
+	await _viejo("Hace siglos.")
+	await _viejo("Andá. Y no te quedes mirando la máquina.")
+	await _decir("¿Por qué?")
+	await _viejo("Porque después no se puede dejar de mirar.")
+	await $Viejo.desaparecer()
+	state.cinematica_4 = true
+	_quitar_boton_saltar_escena()
+	await _subir_a_la_gerencia()
+
+
+func _subir_a_la_gerencia() -> void:
+	ocupado = true
+	await C.player.walk($Markers/Escalera.position)
+	C.player.mirar_a(C.player.global_position + Vector2(0, -20))  # de espaldas, hacia arriba
+	await _decir("Arriba de todo. A la Gerencia.")
+	_ir_a(SALA_GERENCIA)
 
 
 # ---------- La 303 se asoma ----------
@@ -1151,6 +1216,23 @@ func _anunciar_303() -> void:
 	await _viejo("Y no te mires en el espejo.")
 	await _decir("¡Si los fantasmas no nos reflejamos!")
 	await _viejo("Por eso.")
+
+
+## Después de la cinemática 3 la escalera lleva a la 303: la zona clickeable deja el cartel
+## de la 202 y pasa al de la 303 (el que está más arriba), con su nombre y su frase.
+func _zona_escalera_a_303() -> void:
+	var zona: ZonaIntro = $Props/Cartel202
+	if zona.get_meta("en_303", false) or _cartel_303 == null:
+		return
+	zona.set_meta("en_303", true)
+	zona.fijar_anclaje(zona.position + OFFSET_CARTEL_303)
+	zona.recorte = _cartel_303.texture
+	zona.nombre = "Cartel 303"
+	zona.nombre_desconocido = "cartel"
+	zona.frase_mirar = "La 303 es más arriba."
+	zona.description = zona.nombre_visible()
+	var rect := zona._rect_local()
+	zona.interaction_polygon = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
 
 
 func _crear_cartel_303() -> Sprite2D:
@@ -1183,6 +1265,7 @@ func _crear_boton_saltar_escena() -> void:
 	boton.theme = tema
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_achicar_boton_saltar(boton)  # la misma letra chica que el SALTAR de la intro
 	boton.pressed.connect(_saltar_escena)
 	boton.modulate.a = 0.0
 	_capa_saltar_escena.add_child(boton)
@@ -1208,6 +1291,12 @@ func _saltar_escena() -> void:
 	if is_instance_valid(G.gui) and G.gui.has_method("completar_dialogo"):
 		G.gui.completar_dialogo(true)
 	_poner_alfa_nuna(1.0)
+	if _en_c4:
+		# Cinemática 4: Don Banco queda anotado y Nuna sube a la Gerencia.
+		Globals.anotar("Don Banco. Trabajaba en la recepción. Ya no está. Lo anoto para que no se pierda.")
+		state.cinematica_4 = true
+		_ir_a(SALA_GERENCIA)
+		return
 	if not state.cinematica_2:
 		# Vuelta de la 101: la vela se entregó, se cobró el adelanto, se cambió de llave.
 		Globals.aumentar_vela(Ajustes.LUMI_HABITACION_ID, -100.0)

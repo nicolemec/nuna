@@ -6,8 +6,9 @@ extends PopochiuRoom
 ## Sellos: la compu (minijuego de mails), la cafetera (minijuego de la receta) y el
 ## reloj a las 3 (después de leer el DEADLINE del calendario).
 ## Acto 1: cada puzzle resuelto llena MEDIO sello (Bruno se mueve pero no se despierta).
-## Acto 2: con los tres medios sellos, Din manda POSEER (beta) por el teléfono de Bruno.
-## Poseer cada uno de esos tres objetos completa su sello; la tercera posesión despierta a Bruno.
+## Acto 2: con el primer medio sello, Din manda POSEER (beta) por el teléfono de Bruno.
+## Cada objeto ya asustado se puede poseer, en cualquier orden; eso completa su sello.
+## La tercera posesión despierta a Bruno.
 
 const Data := preload("room_habitacion_202_state.gd")
 const FRASES_PROGRESO := ["", "¡Sello uno! Faltan dos.", "¡Dos de tres! ¡Ya casi!", "¡Tres sellos!"]
@@ -85,6 +86,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_room_entered() -> void:
+	# Si se abre la 202 directo (para probar), la recepción no sabe que la historia avanzó:
+	# la dejamos como si Nuna ya hubiera hecho la intro y la 101.
+	var recepcion: Resource = load("res://game/rooms/recepcion/room_recepcion.tres")
+	if recepcion.paso != 3:
+		recepcion.paso = 3
+		recepcion.cinematica_2 = true
 	Musica.tocar(&"habitacion")
 	C.player.position = $Markers/InicioNuna.position
 	$Props/Laptop.se_quemo.connect(func (): state.laptop_quemada = true)
@@ -130,6 +137,7 @@ func _restaurar_visual() -> void:
 
 
 func _on_room_transition_finished() -> void:
+	C.player.poner_birrete(false)  # en las habitaciones Nuna ya no lleva birrete
 	if not state.entrada_completada:
 		state.entrada_completada = true
 		ocupado = true
@@ -146,7 +154,7 @@ func _on_room_transition_finished() -> void:
 			["DIN", "Orden de trabajo: despertá al huésped y ganá 3 sellos.", "(Horas extra no remuneradas. Otra vez.)"],
 			["DIN", "Paso 1: presentate. MIRÁ cada cosa: un objeto que no te conoce no se asusta. ♥"],
 			["DIN", "Paso 2: PERTURBÁ lo que más le importa al muchacho. Cada susto que no lo despierta vale MEDIO sello.", "(Pistas: la compu, el café y la hora.)"],
-			["DIN", "Paso 3: con tres medios sellos te mando una actualización. Con eso lo despertás. ♥"],
+			["DIN", "Paso 3: lo que asustes, después lo podés POSEER. Con eso lo despertás. ♥"],
 			["DIN", "¿Trajiste algo de la 101? INVENTARIO, elegí el objeto, USAR, y clic donde lo querés usar.", "(Clic derecho lo guarda. La empresa no da insumos.)"],
 			["DIN", "Si el huésped no se despierta, es un problema de actitud. Tuya. ♥"],
 			["NUNA", "¡Tres sellos y a otra cosa!"],
@@ -267,15 +275,6 @@ func _resolver_accion(obj: ObjetoInteractivo, verbo: StringName) -> void:
 
 
 func _perturbar(obj: ObjetoInteractivo) -> void:
-	if _se_puede_poseer(obj) and obj == $Props/Cafetera and _falta_sonrisa():
-		# Doña Cafetera quiere servirle a una taza que sonría (la sonrisa de la 101).
-		_taza_pidio_sonrisa = true
-		$Props/Cafetera._sacudir()
-		await _decir("DOÑA CAFETERA: ¿Y a quién le sirvo? Esa taza tiene cara de lunes.")
-		await _decir("«Sonreír es parte del trabajo», dice la taza… y no sonríe nada.")
-		await _decir("¡Yo tengo una sonrisa! La de la 101. Voy a tocar la taza…")
-		_brillar($Props/Taza)
-		return
 	if _se_puede_poseer(obj):
 		await _poseer(obj)
 		return
@@ -285,7 +284,13 @@ func _perturbar(obj: ObjetoInteractivo) -> void:
 	if obj == $Props/Cafetera and not state.cafe_listo:
 		await _minijuego_cafetera()
 		return
-	if obj == $Props/Reloj and not state.alarma_sonada and $Props/Calendario.nombrado:
+	if obj == $Props/Reloj and not state.alarma_sonada:
+		if not $Props/Calendario.nombrado:
+			# La hora sale del calendario («DEADLINE 3:00»): sin verlo, Nuna no sabe a qué hora ponerlo.
+			$Props/Reloj._sacudir()
+			await _decir("¿A qué hora lo pongo? Algo en la pared debe marcar la hora clave…")
+			_brillar($Props/Calendario)
+			return
 		await _alarma_deadline()
 		return
 	if obj is ObjetoAnimado:
@@ -360,7 +365,8 @@ func _minijuego_cafetera() -> void:
 	await _decir("Tiene una receta pegada. ¡Le preparo el café del deadline!")
 	if not _cafetera_hablo:
 		_cafetera_hablo = true
-		await _decir("DOÑA CAFETERA: Glu-glu… La receta no lo dice todo, corazón. Lo que falta, buscalo en la habitación.")
+		await _decir("DOÑA CAFETERA: Glu-glu… La receta no lo dice todo, corazón.")
+		await _decir("DOÑA CAFETERA: Lo que falta, buscalo en la habitación.")
 	Globals.pausado = true
 	var panel := CafeteraPanel.new()
 	add_child(panel)
@@ -454,12 +460,12 @@ func _mision_cumplida() -> void:
 	$Props/Bruno.asustarse()
 	await get_tree().create_timer(1.0).timeout
 	await _decir("BRUNO: ¡¿LAS 3?! ¡LA PRESENTACIÓN!")
-	await _decir("¡Se despertó! ¿Para quién es la presentación?")
-	await _decir("BRUNO (a nadie): Para el cliente… del jefe de mi jefe.")
-	await _decir("¿Y vos qué ganás?")
-	await _decir("BRUNO (a nadie): Que mañana me den otra.")
-	await _decir("¿Y adónde llegás con todo eso?")
-	await _decir("BRUNO (a nadie): …Al viernes.")
+	await _decir("¡Se despertó! …Y no me ve. Ni me mira. Mira el teléfono.")
+	await _decir("BRUNO (grabando un audio): Jefe, ya la mando. Es la del cliente… de su jefe, ¿no?")
+	await _decir("El jefe del jefe. Es como una mamushka de jefes.")
+	await _decir("BRUNO (grabando un audio): Y si sale bien… ¿mañana me dan otra?")
+	await _decir("Si sale bien, le dan más trabajo. Qué premio.")
+	await _decir("BRUNO (grabando un audio): …Llego al viernes. Seguro llego al viernes.")
 	$Props/Telefono.reproducir(&"vibra")
 	await _decir("Le vibra el teléfono…")
 	await G.gui.ui.mostrar_certificacion("«Gracias por tu propuesta. Esta vez elegimos a otro perfil. ¡Éxitos!»", "(Enviado a las 3:00.)")
@@ -480,6 +486,7 @@ func _llevarse_ratoncito() -> void:
 	await C.player.walk(raton.punto_de_uso() if raton is ObjetoInteractivo else raton.global_position)
 	await _decir("¿Y este? El Ratoncito Inquieto: mueve el mouse para que parezca que alguien trabaja.")
 	await _decir("Bruno ya no lo necesita. Me lo llevo: la empresa no da insumos.")
+	await _decir("Y las pantallas táctiles no registran fantasmas: no tenemos huellas. Un ratón, sí.")
 	for i in 3:
 		raton.visible = not raton.visible
 		await get_tree().create_timer(0.1).timeout
@@ -507,13 +514,11 @@ func _salir_de_la_202() -> void:
 
 
 func _brillar(nodo: CanvasItem) -> void:
-	# Cuadro a cuadro (prendido/apagado), sin fundidos.
-	var tw := create_tween()
-	for i in 4:
-		tw.tween_callback(func(): nodo.modulate = Color(1.8, 1.8, 1.8))
-		tw.tween_interval(0.15)
-		tw.tween_callback(func(): nodo.modulate = Color.WHITE)
-		tw.tween_interval(0.15)
+	# Pista "mirá acá": el objeto vibra (antes brillaba; así no cambian los colores del pixel art).
+	if nodo.has_method("vibrar_pista"):
+		nodo.vibrar_pista()
+	elif nodo.has_method("_sacudir"):
+		nodo._sacudir()
 
 
 # ---------- Guía y consola ----------
@@ -546,7 +551,7 @@ func _cajon_escritorio() -> void:
 func _mostrar_contrato() -> Toma:
 	if ResourceLoader.exists(RUTA_CONTRATO) or FileAccess.file_exists(RUTA_CONTRATO):
 		return await Toma.mostrar(self, RUTA_CONTRATO)
-	await G.gui.ui.mostrar_certificacion("CONTRATO DE PASANTÍA · 3 meses · Renovable · Sin aportes · «¡Gran oportunidad de crecimiento!»", "(Renovado 12 veces. Firmado hace 3 años.)")
+	await G.gui.ui.mostrar_certificacion("CONTRATO DE PASANTÍA · 3 meses · Renovable · Sin aportes.", "(«¡Gran oportunidad de crecimiento!» Renovado 12 veces, hace 3 años.)")
 	return null
 
 
@@ -592,11 +597,14 @@ func _texto_guia() -> String:
 	if state.mision_completada:
 		return "¡Turno cumplido! Mirá la puerta para volver a la recepción."
 	if state.poseer_desbloqueado:
-		if state.poseidos.is_empty() and not _taza_pidio_sonrisa:
-			return "Paso 3: ¡POSEER! Elegí la compu, la cafetera o el reloj y tocá Poseer."
-		if _taza_pidio_sonrisa and _falta_sonrisa():
-			return "A la taza le falta una sonrisa. Tocá la taza (o usá la sonrisa desde el inventario)."
-		return "Poseé la compu, la cafetera y el reloj (%d de 3)." % state.poseidos.size()
+		# Lo que ya asustaste se puede POSEER; lo que no, primero hay que asustarlo.
+		var partes: Array[String] = []
+		for nombre in ["Laptop", "Cafetera", "Reloj"]:
+			var corto: String = {"Laptop": "compu", "Cafetera": "cafetera", "Reloj": "reloj"}[nombre]
+			if state.poseidos.has(nombre):
+				continue
+			partes.append(corto + (": POSEER" if _puzzle_resuelto(nombre) else ": asustar primero"))
+		return "Poseé lo que ya asustaste · " + " · ".join(partes)
 	if state.mails_resueltos > 0 and not state.laptop_quemada:
 		return "La compu todavía aguanta. Seguí contestando sus mails."
 	if $Props/Calendario.nombrado and not state.alarma_sonada:
@@ -651,11 +659,20 @@ func _medio_sello() -> void:
 	var n := _puzzles_resueltos()
 	G.gui.ui.mostrar_medios_sellos(n)
 	await _decir(FRASES_MEDIO[clampi(n, 0, 3)])
-	if n == 1:
-		await _decir("DIN: Medio sello. Lo asustaste, pero no se enteró. ♥")
-	if n >= 3 and not state.poseer_desbloqueado:
+	if not state.poseer_desbloqueado:
 		await _desbloquear_poseer()
+	else:
+		await _decir("¡Y ahora lo puedo poseer! Lo que asusto, después lo poseo.")
+	_senalar_poseibles()
 	_actualizar_guia()
+
+
+## Lo que ya se asustó y todavía no se poseyó vibra: «a este, metete adentro».
+func _senalar_poseibles() -> void:
+	for nombre in ["Laptop", "Cafetera", "Reloj"]:
+		var nodo := get_node_or_null("Props/" + nombre) as CanvasItem
+		if nodo != null and _puzzle_resuelto(nombre) and not state.poseidos.has(nombre):
+			_brillar(nodo)
 
 
 func _desbloquear_poseer() -> void:
@@ -664,25 +681,35 @@ func _desbloquear_poseer() -> void:
 	await _decir("Le vibra el teléfono al muchacho…")
 	await G.gui.ui.mostrar_certificacion("DIN: Actualización disponible: POSEER (beta).", "(Al continuar aceptás los términos y condiciones.)")
 	$Props/Telefono.mostrar_reposo()
-	await _decir("¿Din me escribe al teléfono de un humano?")
-	await _decir("DIN: Optimizamos recursos. ♥")
+	await _decir("DIN: Metete adentro de lo que ya asustaste. Si se mueve solo, el humano se despierta. ♥")
 	await _decir("¿Y qué dicen los términos y condiciones?")
 	await _decir("DIN: Que sí. ♥")
-	await _decir("DIN: Metete adentro de un objeto. Si se mueve solo, el humano se despierta. Si no se despierta, es un problema de actitud.")
 	state.poseer_desbloqueado = true
-	await _decir("¡Puedo poseer! La compu, la cafetera y el reloj ya lo pusieron nervioso. Ahora, ¡desde adentro!")
+	await _decir("O sea: primero lo asusto, después me meto adentro. Lo que ya se movió, ya me conoce.")
 
 
 func _se_puede_poseer(obj: ObjetoInteractivo) -> bool:
 	return state.poseer_desbloqueado and not state.mision_completada \
-			and POSESIONES.has(String(obj.name)) and not state.poseidos.has(String(obj.name))
+			and POSESIONES.has(String(obj.name)) and not state.poseidos.has(String(obj.name)) \
+			and _puzzle_resuelto(String(obj.name))
+
+
+## Cada objeto se puede poseer apenas se resolvió su puzzle (no importa el orden).
+func _puzzle_resuelto(nombre: String) -> bool:
+	match nombre:
+		"Laptop":
+			return state.laptop_quemada
+		"Cafetera":
+			return state.cafe_listo
+		"Reloj":
+			return state.alarma_sonada
+	return false
 
 
 ## Nuna se mete en el objeto: el objeto se pone violeta y se transforma (estilo Terrortown).
 func _poseer(obj: ObjetoInteractivo) -> void:
 	var nombre := String(obj.name)
 	var datos: Dictionary = POSESIONES[nombre]
-	await _decir(FRASES_ENTRAR[clampi(state.poseidos.size(), 0, 2)])
 	await _parpadear_nuna(false)
 	obj.modulate = COLOR_POSESION
 	var efecto: Tween
@@ -695,7 +722,7 @@ func _poseer(obj: ObjetoInteractivo) -> void:
 				$Props/Taza.reproducir(&"castanetea")
 		"Reloj":
 			efecto = _efecto_reloj(obj)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.3).timeout
 	await _decir(datos.dice)
 	if efecto != null and efecto.is_valid():
 		efecto.kill()
@@ -715,11 +742,9 @@ func _poseer(obj: ObjetoInteractivo) -> void:
 		1:
 			$Props/Bruno.temblar()
 			await _decir("BRUNO (dormido): …sí, jefe… ya lo mando…")
-			await _decir("¡Contesta dormido! ¿Le pagarán las horas soñadas?")
 		2:
 			$Props/Bruno.temblar()
 			await _decir("BRUNO (dormido): …cinco minutitos más… de trabajar…")
-			await _decir("Ni con un fantasma adentro de sus cosas se despierta. Está más cansado que yo, y yo no duermo desde que me morí.")
 	# La tercera la cuenta _mision_cumplida: ahí se despierta.
 	Globals.otorgar_sello(datos.sello)
 

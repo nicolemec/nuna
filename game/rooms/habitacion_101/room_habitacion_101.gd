@@ -197,8 +197,10 @@ func ejecutar_accion(verbo: String) -> void:
 	ocupado = true
 	if C.player.is_moving:
 		C.player.stop_walking()
+	# La puerta está en el piso de adelante: si Nuna va a la línea de fondo, queda flotando al lado.
+	var hasta: Vector2 = POS_PUERTA if obj == $Props/Puerta else obj.punto_de_uso()
 	await E.queue([
-		C.player.queue_walk(obj.punto_de_uso()),
+		C.player.queue_walk(hasta),
 		func (): await C.player.interactuar(obj.global_position),
 		func (): await _resolver_accion(obj, StringName(verbo)),
 	])
@@ -554,6 +556,7 @@ func _cancelar_seleccion() -> void:
 
 
 func _on_room_transition_finished() -> void:
+	C.player.poner_birrete(false)  # en las habitaciones Nuna ya no lleva birrete
 	var testing := false
 	for flag in ["migration-test", "ramon-test", "full-test"]:
 		if "--" + flag not in OS.get_cmdline_user_args():
@@ -757,10 +760,11 @@ func _mayuscula(texto: String) -> String:
 
 
 func _brillar(nodo: CanvasItem) -> void:
-	var tw := create_tween()
-	for i in 4:
-		tw.tween_property(nodo, "modulate", Color(1.8, 1.8, 1.8), 0.15)
-		tw.tween_property(nodo, "modulate", Color.WHITE, 0.15)
+	# Pista "mirá acá": el objeto vibra (antes brillaba; así no cambian los colores del pixel art).
+	if nodo.has_method("vibrar_pista"):
+		nodo.vibrar_pista()
+	elif nodo.has_method("_sacudir"):
+		nodo._sacudir()
 
 
 func _decir(texto: String) -> void:
